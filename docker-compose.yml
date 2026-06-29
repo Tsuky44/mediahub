@@ -23,24 +23,3 @@ services:
     restart: unless-stopped
     # Uncomment if you encounter permission issues with Docker socket
     user: root
-
-  tracker:
-    build:
-      context: ./next-app
-      dockerfile: Dockerfile
-      target: tracker
-    container_name: mediahub-tracker
-    ports:
-      - "3005:3005"
-    environment:
-      - DATABASE_URL=file:/data/db/dev.db
-      - NODE_ENV=production
-      - NEXTAUTH_URL=http://localhost:3008
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?definir NEXTAUTH_SECRET dans .env}
-    # env_file:
-    #   - ./next-app/.env
-    volumes:
-      - ./data:/data/db
-      - /var/run/docker.sock:/var/run/docker.sock
-    restart: unless-stopped
-    user: root
