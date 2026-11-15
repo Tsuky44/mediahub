@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { authenticate, canInteractiveSearch, canRetryImport } from '@/lib/integrations/player-v1'
 import { getOnyxWebhookTarget, PLAYER_API_VERSION } from '@/lib/integrations/onyx-webhook'
 import { VersionService } from '@/lib/services/version'
+import { getSetting } from '@/lib/settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,9 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response
 
   const { user, ability, userId } = auth
+  // Le reglage « Forcer la demande de toutes les saisons » : le lecteur s'en
+  // sert pour proposer, ou non, le choix des saisons au moment de demander.
+  const requestAllSeasons = (await getSetting('request_all_seasons_enabled')) === 'true'
   return NextResponse.json({
     status: 'ok',
     service: 'mediahub',
@@ -35,6 +39,7 @@ export async function GET(request: Request) {
     apiVersion: PLAYER_API_VERSION,
     features: FEATURES,
     webhookConfigured: (await getOnyxWebhookTarget()) !== null,
+    requestAllSeasons,
     user: {
       linked: userId !== null,
       id: userId,

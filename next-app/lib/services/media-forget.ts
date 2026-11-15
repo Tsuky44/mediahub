@@ -12,7 +12,8 @@ import { pruneSeasonFromRequest } from '@/lib/services/media-forget-seasons'
 /**
  * Oublier un titre qu'on supprime du disque : le gestionnaire (sorraa ou Radarr/Sonarr) ne le
  * cherche plus, sinon il le retelechargerait aussitot, et ses demandes disparaissent. Sert au
- * gestionnaire de stockage de MediaHub comme a celui d'Onyx, qui supprime lui-meme les fichiers.
+ * gestionnaire de stockage de MediaHub comme a celui d'Onyx ; le gestionnaire efface les fichiers,
+ * Onyx ensuite ce qui reste (il peut voir le disque en lecture seule).
  */
 
 export interface ForgetInput {
@@ -20,7 +21,7 @@ export interface ForgetInput {
   mediaType: 'movie' | 'tv'
   /** Une saison seulement : la serie reste suivie, sans elle. */
   season?: number
-  /** Laisser le gestionnaire effacer les fichiers (Emby) ; Onyx les efface lui-meme. */
+  /** Laisser le gestionnaire effacer les fichiers ; Onyx efface ensuite ce qui reste. */
   deleteFiles: boolean
   /** Identifiant TVDB quand Emby le donne : Sonarr retrouve la serie par lui d'abord. */
   tvdbId?: number
