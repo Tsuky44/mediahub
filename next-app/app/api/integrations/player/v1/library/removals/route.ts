@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Onyx va supprimer un titre (ou une saison) de son disque : { tmdbId, mediaType, season? }.
- * MediaHub le retire de sorraa ou de Radarr/Sonarr, sans toucher aux fichiers, et supprime ses
- * demandes. Onyx n'efface ses fichiers qu'apres un 200 : un 502 veut dire que le gestionnaire
- * le suit encore et le retelechargerait.
+ * MediaHub le retire de sorraa ou de Radarr/Sonarr, qui en efface les fichiers (sorraa sans
+ * corbeille), et supprime ses demandes. Onyx n'efface ce qui reste qu'apres un 200 : un 502 veut
+ * dire que le gestionnaire le suit encore et le retelechargerait.
  */
 export async function POST(request: Request) {
   const auth = await authenticate(request)
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const outcome = await forgetMedia({ tmdbId, mediaType, season, deleteFiles: false })
+    const outcome = await forgetMedia({ tmdbId, mediaType, season, deleteFiles: true })
     await logAction(auth.userId, 'STORAGE_DELETE', 'Media', String(tmdbId), { via: 'player-api', mediaType, season, ...outcome })
     return NextResponse.json(outcome)
   } catch (e) {

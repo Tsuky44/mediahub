@@ -189,6 +189,10 @@ export async function DELETE(request: Request) {
     // Série : Emby donne son TMDB ; Onyx n'a que celui envoyé par la page
     const seriesTmdbId = itemInfo?.ProviderIds?.Tmdb ?? tmdbId
 
+    // Laisse au gestionnaire, Onyx devra effacer seul : s'il ne le peut pas (dossier en lecture
+    // seule), on le sait avant de toucher aux demandes.
+    if (onyx && !deleteFromArr) await onyx.checkErasable(itemId)
+
     // Le gestionnaire (sorraa ou Radarr/Sonarr) d'abord : s'il echoue, rien ne part du disque,
     // sinon il retelechargerait le titre. Les demandes partent avec, qu'on retire du gestionnaire ou non.
     const forgetType = type === 'Movie' ? 'movie' : 'tv'
@@ -198,8 +202,9 @@ export async function DELETE(request: Request) {
             tmdbId: forgetTmdbId,
             mediaType: forgetType,
             season: type === 'Season' && seasonNumber !== undefined ? Number(seasonNumber) : undefined,
-            // Onyx efface ses fichiers lui-meme ; avec Emby, le gestionnaire s'en charge
-            deleteFiles: !onyx,
+            // Le gestionnaire efface les fichiers (sorraa sans corbeille) : Onyx n'a souvent pas le
+            // droit d'ecrire sur le disque. Il oublie ensuite le titre et efface ce qui reste.
+            deleteFiles: true,
             tvdbId: type !== 'Movie' && providerId ? Number(providerId) : undefined,
             skipManager: !deleteFromArr,
         })
