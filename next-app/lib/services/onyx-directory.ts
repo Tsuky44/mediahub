@@ -210,6 +210,19 @@ export class OnyxDirectory {
     return this.request<OnyxStorageDetails>('GET', `/storage/${encodeURIComponent(String(id))}`)
   }
 
+  /**
+   * Vérifie, sans rien toucher, qu'Onyx peut effacer lui-même les fichiers du titre (droits
+   * d'écriture, bibliothèque). Un Onyx trop ancien pour le savoir ne bloque rien.
+   */
+  async checkErasable(id: string | number) {
+    try {
+      await this.request<null>('GET', `/storage/${encodeURIComponent(String(id))}/deletable`)
+    } catch (e) {
+      if (e instanceof OnyxDirectoryError && e.status === 404 && /trop ancien/.test(e.message)) return
+      throw e
+    }
+  }
+
   /** Supprime du disque et d'Onyx le film, la série ou la saison */
   deleteStorage(id: string | number) {
     return this.request<OnyxDeleteReport>('DELETE', `/storage/${encodeURIComponent(String(id))}`)
