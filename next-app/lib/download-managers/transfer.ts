@@ -267,6 +267,27 @@ export function transfersFromGrabs(grabs: SorraaGrab[], units: SorraaUnit[] = []
 /** Vrai tant que la release est encore chez le client de telechargement. */
 export const isDownloadPhase = (grab: Pick<SorraaGrab, 'status'>) => ACTIVE.has(grab.status)
 
+/** sorraa suit de pres vingt telechargements au plus, une minute chacun (ses `maxWatched` et `WatchFor`). */
+export const MAX_WATCHED = 20
+/** Le suivi rapproche d'un telechargement se redemande au plus toutes les vingt secondes. */
+export const WATCH_RENEW_MS = 20_000
+/** Au-dela, un telechargement qu'on ne voit plus passer est oublie. */
+export const WATCH_FORGET_MS = 5 * 60_000
+
+/**
+ * Les telechargements a confier maintenant au suivi rapproche de sorraa : ceux qui sont encore
+ * chez le client et dont le suivi n'a pas ete demande depuis WATCH_RENEW_MS. Ceux qui n'avancent
+ * pas d'eux-memes (file, pause, sans source) passent d'abord : sorraa ne les relit sinon que
+ * toutes les deux minutes, contre dix secondes pour ceux qui telechargent.
+ */
+export function dueForWatch(grabs: SorraaGrab[], watchedAt: ReadonlyMap<number, number>, now: number): SorraaGrab[] {
+  const slow = (grab: SorraaGrab) => (grab.status === 'downloading' || grab.status === 'sent' ? 0 : 1)
+  return grabs
+    .filter((grab) => isDownloadPhase(grab) && now - (watchedAt.get(grab.id) ?? 0) >= WATCH_RENEW_MS)
+    .sort((a, b) => slow(b) - slow(a))
+    .slice(0, MAX_WATCHED)
+}
+
 function stateOf(transfers: Transfer[]): TransferState {
   if (transfers.some((t) => t.state === 'active')) return 'active'
   if (transfers.some((t) => t.state === 'waiting')) return 'waiting'

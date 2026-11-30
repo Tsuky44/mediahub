@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SorraaGrab } from '@/lib/services/sorraa'
-import { stageOfGrab, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
+import { dueForWatch, MAX_WATCHED, stageOfGrab, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
 import { describeTransfer, unitLabel } from '@/lib/download-managers/transfer-text'
 
 const NOW = Date.parse('2026-11-30T20:15:00Z')
@@ -132,5 +132,22 @@ assert.deepEqual(summariseTransfers([waiting]), { step: 'import', state: 'waitin
 assert.equal(summariseTransfers([failedImport, downloading])!.state, 'active')
 assert.equal(summariseTransfers([failedImport])!.state, 'failed')
 assert.equal(summariseTransfers([stalled])!.state, 'stuck')
+
+// --- le suivi rapproche demande a sorraa ----------------------------------------------------
+// sorraa ne relit un telechargement en file ou sans source que toutes les deux minutes : tant que
+// quelqu'un regarde, MediaHub lui demande de le suivre a chaque passe.
+const watched = new Map<number, number>([[2, NOW - 5_000], [3, NOW - 25_000]])
+const due = dueForWatch([
+  grab({ id: 1, status: 'downloading' }),
+  grab({ id: 2, status: 'stalled' }), // demande il y a 5 s : pas encore a redemander
+  grab({ id: 3, status: 'queued' }), // demande il y a 25 s : a renouveler
+  grab({ id: 4, status: 'stalled' }),
+  grab({ id: 5, status: 'completed', importJob: { state: 'running', attempts: 0 } }), // l'import est deja suivi en direct
+  grab({ id: 6, status: 'imported' }),
+], watched, NOW)
+// Ceux qui n'avancent pas d'eux-memes d'abord.
+assert.deepEqual(due.map((g) => g.id), [3, 4, 1])
+// Jamais plus que ce que sorraa accepte de suivre a la fois.
+assert.equal(dueForWatch(Array.from({ length: 30 }, (_, i) => grab({ id: 100 + i, status: 'stalled' })), new Map(), NOW).length, MAX_WATCHED)
 
 console.log('verify-transfers : OK')

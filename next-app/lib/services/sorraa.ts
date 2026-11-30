@@ -347,6 +347,15 @@ export class SorraaService {
     return this.listActiveGrabs()
   }
 
+  /**
+   * Demande a sorraa de suivre un telechargement de pres : pendant une minute il interroge le
+   * client a chaque passe (5 s), quel que soit le statut. Sans cela, un telechargement en file,
+   * en pause ou sans source n'est relu que toutes les deux minutes (ADR 0050 et 0054 de sorraa).
+   */
+  async watchGrab(grabId: number): Promise<SorraaGrab> {
+    return this.call<SorraaGrab>('GET', `/grabs/${grabId}?watch=true`, { timeoutMs: 5000 })
+  }
+
   /** Les films, saisons et episodes d'un titre : dit de quoi parle le `unitId` d'un telechargement. */
   async getMediaUnits(mediaId: number): Promise<SorraaUnit[]> {
     const media = await this.call<{ units?: SorraaUnit[] }>('GET', `/media/${mediaId}`)
