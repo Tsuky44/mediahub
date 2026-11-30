@@ -157,6 +157,14 @@ export async function transferOf(row: RequestRow, availability: MediaAvailabilit
   }
 }
 
+/** Ce qui est arrive de ce qui se telecharge, de 0 a 100 : entier une fois a l'import. */
+function progressOf(options: SerializeOptions): number | null {
+  const transfer = options.transfer
+  if (transfer) return transfer.step === 'download' ? transfer.progress : 100
+  const share = options.availability?.progress
+  return share === undefined ? null : Math.round(share * 1000) / 10
+}
+
 export function serializeRequest(row: RequestRow, options: SerializeOptions = {}) {
   const meta = parseMetadata(row)
   const waiting = row.status >= 4 ? null : waitingFrom(options.availability ?? null)
@@ -171,8 +179,9 @@ export function serializeRequest(row: RequestRow, options: SerializeOptions = {}
     statusCode: row.status,
     requestedAt: row.requestedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    // Pourcentage 0-100 du telechargement en cours (sorraa) ; null sinon
-    progress: row.status >= 4 || options.availability?.progress === undefined ? null : Math.round(options.availability.progress * 1000) / 10,
+    // Pourcentage 0-100 du telechargement en cours (sorraa) ; null sinon. Lu dans le suivi quand il
+    // existe : la disponibilite, elle, est gardee 60 s et laissait le pourcentage en retard.
+    progress: row.status >= 4 ? null : progressOf(options),
     // Etape en cours (download ou import), son etat et son avancement (sorraa) ; null sinon
     transfer: row.status >= 4 ? null : options.transfer ?? null,
     awaitingRelease: waiting !== null && waiting.nextAttemptAt === undefined,

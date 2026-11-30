@@ -16,6 +16,7 @@ import { verifySorraaDelivery } from '@/lib/webhooks/verify-sorraa'
 import { mergeRequests, stateToRequestStatus } from '@/lib/download-managers/sorraa'
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
 import { logger } from '@/lib/logger'
+import { forget } from '@/lib/cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -95,6 +96,11 @@ export async function POST(req: NextRequest) {
     const mediaType: 'movie' | 'tv' = media.kind === 'series' ? 'tv' : 'movie'
     const tmdbId = String(media.tmdbId)
     const season = payload.unit?.season
+
+    // sorraa vient de dire que quelque chose a bouge pour ce titre : le statut garde 60 s
+    // (getMediaAvailability) est perime. Sans cela Onyx, prevenu juste apres, relisait encore
+    // « en cours » pour un film deja importe.
+    forget(`media_availability_${mediaType}_${tmdbId}`)
 
     await syncRequestStatuses(payload, mediaType, tmdbId)
 

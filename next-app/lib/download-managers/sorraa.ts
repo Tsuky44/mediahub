@@ -1,6 +1,6 @@
 import { getSorraaService, SorraaError, toSorraaKind, type SorraaAvailability, type SorraaGrab, type SorraaRequest, type SorraaRequestState, type SorraaUnit } from '@/lib/services/sorraa'
 import { cache, remember } from '@/lib/cache'
-import { summariseTransfers, transfersFromGrabs, type TransferSummary } from './transfer'
+import { dueForWatch, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type TransferSummary } from './transfer'
 import type { DownloadStatus, ImportInfo } from '@/app/dashboard/media/[id]/download-status-actions'
 import type { MediaAvailability, MediaStatus } from '@/lib/services/media-status'
 import type { AddRequestInput, AddRequestOutcome, DownloadManager } from './types'
@@ -121,6 +121,7 @@ export class SorraaDownloadManager implements DownloadManager {
     if (!availability?.inLibrary) return null
 
     const all = availability.mediaId ? await sorraa.listGrabs(availability.mediaId).catch(() => []) : []
+    keepWatching(sorraa, all)
     const units = availability.mediaId && mediaType === 'tv' && all.some((g) => g.unitId)
       ? await unitsOf(sorraa, availability.mediaId)
       : []
@@ -176,8 +177,10 @@ export class SorraaDownloadManager implements DownloadManager {
     const sorraa = await getSorraaService()
     if (!sorraa) return new Map()
     return remember('sorraa_transfer_summaries', 3000, async () => {
+      const queue = await sorraa.listQueueGrabs()
+      keepWatching(sorraa, queue)
       const byMedia = new Map<number, SorraaGrab[]>()
-      for (const grab of await sorraa.listQueueGrabs()) {
+      for (const grab of queue) {
         byMedia.set(grab.mediaId, [...(byMedia.get(grab.mediaId) ?? []), grab])
       }
       const summaries = new Map<number, TransferSummary>()
@@ -190,8 +193,35 @@ export class SorraaDownloadManager implements DownloadManager {
   }
 }
 
+type Sorraa = NonNullable<Awaited<ReturnType<typeof getSorraaService>>>
+
+/** Quand chaque telechargement a ete confie pour la derniere fois au suivi rapproche de sorraa. */
+const watchedAt = new Map<number, number>()
+
+/**
+ * Tant que quelqu'un regarde (la fiche de MediaHub, Onyx, une liste de demandes), sorraa suit de
+ * pres ce qui est encore chez le client de telechargement. Sinon il ne relit un telechargement en
+ * file, en pause ou sans source que toutes les deux minutes : un film qui demarrait sans source
+ * restait affiche « bloque, 0 % » jusqu'a la fin, alors qu'il etait arrive.
+ *
+ * Le suivi dure une minute chez sorraa et se renouvelle ici toutes les vingt secondes au plus par
+ * telechargement. L'appel part sans etre attendu : c'est la lecture suivante qui en profite.
+ */
+function keepWatching(sorraa: Sorraa, grabs: SorraaGrab[], now: number = Date.now()): void {
+  for (const [id, at] of watchedAt) {
+    if (now - at > WATCH_FORGET_MS) watchedAt.delete(id)
+  }
+  for (const grab of dueForWatch(grabs, watchedAt, now)) {
+    watchedAt.set(grab.id, now)
+    sorraa.watchGrab(grab.id).catch(() => {
+      // Echec sans consequence : le prochain sondage redemandera le suivi.
+      watchedAt.delete(grab.id)
+    })
+  }
+}
+
 /** Les unites d'un titre changent rarement : dix minutes, pour ne pas les relire a chaque sondage. */
-async function unitsOf(sorraa: NonNullable<Awaited<ReturnType<typeof getSorraaService>>>, mediaId: number): Promise<SorraaUnit[]> {
+async function unitsOf(sorraa: Sorraa, mediaId: number): Promise<SorraaUnit[]> {
   return remember(`sorraa_units_${mediaId}`, 10 * 60 * 1000, () => sorraa.getMediaUnits(mediaId)).catch(() => [])
 }
 

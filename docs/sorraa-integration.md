@@ -29,6 +29,8 @@ La progression (`progress`) alimente le champ `progress` (0-100) de l'API joueur
 - La fiche (`MediaDownloadProgressBar`) et la fenêtre de statut (`DownloadStatusModal`) dessinent ce parcours avec `TransferList` : un point par étape, et le trait qui part de l'étape en cours comme barre de progression. Radarr et Sonarr, qui ne donnent qu'un résumé, sont posés sur le même parcours (`_utils/legacy-transfers.ts`).
 - L'API joueur rend ces releases dans `transfers` de `GET /progress/:tmdbId`, et le résumé d'un titre (`summariseTransfers`) dans `transfer` de chaque demande. Pour une liste, la file entière est lue une fois (`GET /grabs?tab=queue`, gardée 3 secondes).
 
+- **En direct.** sorraa ne relit un téléchargement en file, en pause ou sans source que toutes les deux minutes (dix secondes s'il télécharge). Tant que quelqu'un regarde (la fiche, Onyx, une liste de demandes), `keepWatching` lui demande un suivi rapproché (`GET /grabs/{id}?watch=true`, une minute, renouvelé toutes les vingt secondes, vingt téléchargements au plus) : il interroge alors le client à chaque passe de 5 s. Le webhook de sorraa vide aussi le statut gardé 60 s du titre (`media_availability_*`), pour qu'Onyx, prévenu dans la foulée, relise le bon. Le `progress` d'une demande vient du suivi quand il existe.
+
 Vérification, sans base ni réseau : `npx tsx scripts/verify-transfers.ts`.
 
 ## Recherche interactive (API du lecteur)
