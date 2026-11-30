@@ -11,6 +11,7 @@ import {
   REQUEST_DECLINED,
   serializeAvailability,
   serializeRequest,
+  transferOf,
 } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { getMediaAvailability } from '@/lib/services/media-status'
@@ -48,8 +49,9 @@ export async function GET(request: Request, context: Context) {
     ? await getMediaAvailability(tmdbId, mediaType).catch(() => null)
     : null
 
+  const current = row.status < 4 ? availability ?? await availabilityOf(row) : null
   return NextResponse.json({
-    ...serializeRequest(row, { availability: row.status < 4 ? availability ?? await availabilityOf(row) : null, withRequester: true }),
+    ...serializeRequest(row, { availability: current, transfer: await transferOf(row, current), withRequester: true }),
     availability: availability ? serializeAvailability(availability) : null,
   })
 }

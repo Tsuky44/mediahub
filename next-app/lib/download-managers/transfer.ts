@@ -1,0 +1,307 @@
+import type { SorraaGrab, SorraaUnit } from '@/lib/services/sorraa'
+
+/**
+ * Le suivi d'une release, du client de telechargement a la bibliotheque.
+ *
+ * sorraa sait de chaque release (« grab ») ou elle en est : en file dans le client, en
+ * telechargement, en attente d'import, en cours de copie. Avant ce fichier, MediaHub fondait
+ * toutes les releases d'un titre en un seul pourcentage et ne gardait qu'un tiers des champs.
+ * Ici chaque release garde tout, et se range sur le parcours a quatre etapes que montrent
+ * MediaHub et Onyx : demande, telechargement, import, disponible.
+ *
+ * Aucun import de valeur : ce module sert aussi aux composants client et aux scripts de
+ * verification. Le contrat est celui de `transfers` dans GET /progress/:tmdbId (API v1).
+ */
+
+/** Ou en est une release, plus fin que le statut de sorraa (meme decoupage que son interface). */
+export type TransferStage =
+  | 'sent'
+  | 'queued'
+  | 'downloading'
+  | 'stalled'
+  | 'paused'
+  | 'import_waiting'
+  | 'importing'
+  | 'import_retrying'
+  | 'import_unplanned'
+  | 'import_failed'
+  | 'failed'
+  | 'missing'
+
+/** L'etape du parcours ou se trouve la release : « demande » est franchie, « disponible » la retire de la liste. */
+export type TransferStep = 'download' | 'import'
+
+/** L'etat de cette etape : elle avance, elle attend son tour, elle est bloquee, elle a echoue. */
+export type TransferState = 'active' | 'waiting' | 'stuck' | 'failed'
+
+export interface TransferDownload {
+  /** 0 a 100. */
+  progress: number
+  /** Octets. */
+  size: number
+  sizeLeft: number
+  /** Octets par seconde. */
+  speed: number
+  etaSeconds: number | null
+  client: string | null
+  /** metadata, checking, allocating, moving, error ; null quand le statut dit tout. */
+  clientDetail: string | null
+  indexer: string | null
+  protocol: string | null
+  seeds: number | null
+  swarmSeeds: number | null
+  peers: number | null
+  /** Part de la release que les pairs connectes detiennent ; sous 1, il en manque. */
+  availability: number | null
+  grabbedAt: string | null
+  statusSince: string | null
+  lastActivityAt: string | null
+}
+
+export interface TransferImport {
+  /** running, waiting, retrying ; null quand aucun import n'est prevu. */
+  state: 'running' | 'waiting' | 'retrying' | null
+  /** preparing, copying, flushing, finishing ; null quand l'import ne tourne pas. */
+  step: string | null
+  /** 0 a 100, en octets places. */
+  progress: number
+  files: number
+  filesDone: number
+  bytes: number
+  bytesDone: number
+  /** Le fichier en cours de copie. */
+  current: string | null
+  /** 0 a 100 du fichier en cours ; null quand aucun n'est en cours. */
+  currentProgress: number | null
+  speed: number | null
+  etaSeconds: number | null
+  /** Depuis combien de secondes rien ne s'ecrit. */
+  idleSeconds: number | null
+  attempts: number
+  nextTryAt: string | null
+  lastError: string | null
+  /** Le code de l'echec (path_not_found, no_room...), a cote de `message`. */
+  failure: string | null
+}
+
+export interface Transfer {
+  id: number
+  releaseName: string
+  /** La saison et l'episode vises ; null pour un film ou un titre entier. */
+  season: number | null
+  episode: number | null
+  stage: TransferStage
+  step: TransferStep
+  state: TransferState
+  /** 0 a 100 : l'avancement de l'etape en cours (telechargement ou import). */
+  progress: number
+  /** Pourquoi la release a echoue ou disparu. */
+  message: string | null
+  download: TransferDownload
+  import: TransferImport | null
+}
+
+/** Le suivi d'un titre resume en une etape, pour une ligne de liste (`transfer` d'une demande). */
+export interface TransferSummary {
+  step: TransferStep
+  state: TransferState
+  progress: number
+  /** Combien de releases sont en route. */
+  count: number
+}
+
+const ACTIVE = new Set(['sent', 'queued', 'downloading', 'paused', 'stalled'])
+const FAILED = new Set(['failed', 'missing'])
+
+/** Au-dela, un echec n'est plus une nouvelle : la demande dit deja qu'elle attend. */
+export const RECENT_FAILURE_MS = 24 * 60 * 60 * 1000
+
+/** Un dixieme de pour cent, borne a 0-100. */
+export function percent(share: number): number {
+  if (!Number.isFinite(share)) return 0
+  return Math.min(Math.max(Math.round(share * 1000) / 10, 0), 100)
+}
+
+/** L'etape fine d'une release ; null pour ce qui n'est plus en route (importee, statut inconnu). */
+export function stageOfGrab(grab: Pick<SorraaGrab, 'status' | 'importJob'>): TransferStage | null {
+  const job = grab.importJob?.state
+  switch (grab.status) {
+    case 'sent':
+    case 'queued':
+    case 'downloading':
+    case 'stalled':
+    case 'paused':
+    case 'failed':
+    case 'missing':
+      return grab.status
+    case 'completed':
+    case 'import_failed':
+      if (job === 'running') return 'importing'
+      if (job === 'waiting') return 'import_waiting'
+      if (job === 'retrying') return 'import_retrying'
+      return grab.status === 'completed' ? 'import_unplanned' : 'import_failed'
+    default:
+      return null
+  }
+}
+
+const PLACE: Record<TransferStage, { step: TransferStep; state: TransferState }> = {
+  sent: { step: 'download', state: 'waiting' },
+  queued: { step: 'download', state: 'waiting' },
+  downloading: { step: 'download', state: 'active' },
+  stalled: { step: 'download', state: 'stuck' },
+  paused: { step: 'download', state: 'stuck' },
+  failed: { step: 'download', state: 'failed' },
+  missing: { step: 'download', state: 'failed' },
+  import_waiting: { step: 'import', state: 'waiting' },
+  importing: { step: 'import', state: 'active' },
+  import_retrying: { step: 'import', state: 'stuck' },
+  import_unplanned: { step: 'import', state: 'stuck' },
+  import_failed: { step: 'import', state: 'failed' },
+}
+
+/** Une release de sorraa sur le parcours ; null si elle n'est plus en route. */
+export function transferFromGrab(grab: SorraaGrab, unit?: Pick<SorraaUnit, 'seasonNumber' | 'episodeNumber'>): Transfer | null {
+  const stage = stageOfGrab(grab)
+  if (!stage) return null
+  const { step, state } = PLACE[stage]
+  const downloaded = percent(grab.progress)
+  const p = grab.importProgress
+  const job = grab.importJob
+  const imported = p && p.bytes > 0 ? percent(p.bytesDone / p.bytes) : 0
+
+  return {
+    id: grab.id,
+    releaseName: grab.releaseName,
+    season: unit?.seasonNumber ?? null,
+    episode: unit?.episodeNumber ?? null,
+    stage,
+    step,
+    state,
+    progress: step === 'import' ? imported : downloaded,
+    message: grab.message?.trim() || null,
+    download: {
+      progress: step === 'import' ? 100 : downloaded,
+      size: grab.size ?? 0,
+      sizeLeft: step === 'import' ? 0 : grab.sizeLeft || 0,
+      speed: stage === 'downloading' ? grab.speed || 0 : 0,
+      etaSeconds: stage === 'downloading' ? grab.etaSeconds ?? null : null,
+      client: grab.downloadClient || null,
+      clientDetail: grab.clientDetail || null,
+      indexer: grab.indexer || null,
+      protocol: grab.protocol || null,
+      seeds: grab.seeds ?? null,
+      swarmSeeds: grab.swarmSeeds ?? null,
+      peers: grab.peers ?? null,
+      availability: grab.availability ?? null,
+      grabbedAt: grab.grabbedAt ?? null,
+      statusSince: grab.statusSince ?? null,
+      lastActivityAt: grab.lastActivityAt ?? null,
+    },
+    import: step === 'import'
+      ? {
+          state: job?.state ?? null,
+          step: p?.step ?? null,
+          progress: imported,
+          files: p?.files ?? 0,
+          filesDone: p?.filesDone ?? 0,
+          bytes: p?.bytes ?? 0,
+          bytesDone: p?.bytesDone ?? 0,
+          current: p?.current || null,
+          currentProgress: p?.currentBytes ? percent((p.currentBytesDone ?? 0) / p.currentBytes) : null,
+          speed: p?.speed ?? null,
+          etaSeconds: p?.etaSeconds ?? null,
+          idleSeconds: p?.idleSeconds ?? null,
+          attempts: job?.attempts ?? 0,
+          nextTryAt: job?.nextTryAt ?? null,
+          lastError: job?.lastError?.trim() || null,
+          failure: grab.importFailure || null,
+        }
+      : null,
+  }
+}
+
+/** L'ordre de la file de sorraa : le plus pres de la bibliotheque d'abord. */
+const ORDER: TransferStage[] = [
+  'importing', 'import_waiting', 'import_retrying', 'import_unplanned', 'import_failed',
+  'downloading', 'sent', 'queued', 'stalled', 'paused', 'failed', 'missing',
+]
+
+function sinceOf(grab: SorraaGrab): number {
+  const at = Date.parse(grab.statusSince ?? grab.updatedAt ?? grab.grabbedAt ?? '')
+  return Number.isNaN(at) ? 0 : at
+}
+
+/**
+ * Les releases d'un titre a montrer, a partir de ses grabs (les plus recents d'abord, comme
+ * sorraa les rend) : tout ce qui est dans la file, plus un echec de telechargement de moins de
+ * 24 h tant que rien de plus recent n'a ete pris pour le meme film, saison ou episode. Sans cela
+ * la barre disparaissait sans un mot quand un telechargement echouait. Un import echoue ne se
+ * montre plus une fois qu'une release plus recente a ete importee pour la meme chose.
+ */
+export function transfersFromGrabs(grabs: SorraaGrab[], units: SorraaUnit[] = [], now: number = Date.now()): Transfer[] {
+  const unitById = new Map(units.map((u) => [u.id, u]))
+  const seen = new Set<number>()
+  const served = new Set<number>()
+  const out: Transfer[] = []
+  for (const grab of grabs) {
+    const unitKey = grab.unitId ?? 0
+    const latestOfUnit = !seen.has(unitKey)
+    seen.add(unitKey)
+    if (grab.status === 'imported') served.add(unitKey)
+    if (grab.status === 'import_failed' && !grab.importJob && served.has(unitKey)) continue
+    if (FAILED.has(grab.status) && !(latestOfUnit && now - sinceOf(grab) <= RECENT_FAILURE_MS)) continue
+    const transfer = transferFromGrab(grab, grab.unitId ? unitById.get(grab.unitId) : undefined)
+    if (transfer) out.push(transfer)
+  }
+  return out
+    .map((transfer, index) => ({ transfer, index }))
+    .sort((a, b) =>
+      ORDER.indexOf(a.transfer.stage) - ORDER.indexOf(b.transfer.stage)
+      || (a.transfer.season ?? 0) - (b.transfer.season ?? 0)
+      || (a.transfer.episode ?? 0) - (b.transfer.episode ?? 0)
+      || a.index - b.index)
+    .map(({ transfer }) => transfer)
+}
+
+/** Vrai tant que la release est encore chez le client de telechargement. */
+export const isDownloadPhase = (grab: Pick<SorraaGrab, 'status'>) => ACTIVE.has(grab.status)
+
+function stateOf(transfers: Transfer[]): TransferState {
+  if (transfers.some((t) => t.state === 'active')) return 'active'
+  if (transfers.some((t) => t.state === 'waiting')) return 'waiting'
+  if (transfers.some((t) => t.state === 'stuck')) return 'stuck'
+  return 'failed'
+}
+
+/**
+ * Le suivi d'un titre en une seule etape : tant qu'une release se telecharge, le titre en est au
+ * telechargement (celles qui attendent leur import comptent pour entieres, la barre ne recule
+ * pas) ; ensuite a l'import. Un echec ne l'emporte que s'il ne reste rien d'autre.
+ */
+export function summariseTransfers(transfers: Transfer[]): TransferSummary | null {
+  if (transfers.length === 0) return null
+  const live = transfers.filter((t) => t.state !== 'failed')
+  const pool = live.length > 0 ? live : transfers
+  const downloading = pool.filter((t) => t.step === 'download')
+
+  if (downloading.length > 0) {
+    let total = 0
+    let done = 0
+    for (const t of pool) {
+      const size = Math.max(t.download.size, 1)
+      total += size
+      done += size * (t.download.progress / 100)
+    }
+    return { step: 'download', state: stateOf(downloading), progress: percent(done / total), count: pool.length }
+  }
+
+  let bytes = 0
+  let bytesDone = 0
+  for (const t of pool) {
+    const size = Math.max(t.import?.bytes || t.download.size, 1)
+    bytes += size
+    bytesDone += Math.min(t.import?.bytesDone ?? 0, size)
+  }
+  return { step: 'import', state: stateOf(pool), progress: percent(bytesDone / bytes), count: pool.length }
+}
