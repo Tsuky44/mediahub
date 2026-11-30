@@ -6,6 +6,9 @@ import { defineAbilityFor } from '@/lib/ability'
 import { authenticatePlayerIntegration, type PlayerIntegrationUser } from '@/lib/integrations/player-integration-auth'
 import { getMediaAvailability, toPlayerStatus, type MediaAvailability } from '@/lib/services/media-status'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
+import { getManagerKind } from '@/lib/download-managers'
+import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
+import type { TransferSummary } from '@/lib/download-managers/transfer'
 
 /** Statuts numeriques de media_requests ; 6 (refusee) est propre a l'API v1. */
 export const REQUEST_DECLINED = 6
@@ -127,7 +130,31 @@ export function waitingFrom(availability: MediaAvailability | null): WaitingInfo
 
 export interface SerializeOptions {
   availability?: MediaAvailability | null
+  /** Le suivi resume du titre (`transferOf`) ; absent : `transfer` vaut null. */
+  transfer?: TransferSummary | null
   withRequester?: boolean
+}
+
+/**
+ * Ou en est le titre d'une demande sur le parcours demande, telechargement, import, disponible :
+ * l'etape, son etat et son avancement, lus dans la file de sorraa (un appel pour toute une liste,
+ * 1,5 s au plus). null hors sorraa, pour une demande deja servie, ou quand rien n'est en route.
+ */
+export async function transferOf(row: RequestRow, availability: MediaAvailability | null): Promise<TransferSummary | null> {
+  if (row.status >= 4 || (row.mediaType !== 'movie' && row.mediaType !== 'tv')) return null
+  const mediaId = (availability?.details as { mediaId?: unknown } | undefined)?.mediaId
+  if (typeof mediaId !== 'number') return null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 1500) })
+  try {
+    if ((await getManagerKind(row.mediaType)) !== 'sorraa') return null
+    const summaries = await Promise.race([new SorraaDownloadManager().getTransferSummaries(), timeout])
+    return summaries?.get(mediaId) ?? null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function serializeRequest(row: RequestRow, options: SerializeOptions = {}) {
@@ -146,6 +173,8 @@ export function serializeRequest(row: RequestRow, options: SerializeOptions = {}
     updatedAt: row.updatedAt.toISOString(),
     // Pourcentage 0-100 du telechargement en cours (sorraa) ; null sinon
     progress: row.status >= 4 || options.availability?.progress === undefined ? null : Math.round(options.availability.progress * 1000) / 10,
+    // Etape en cours (download ou import), son etat et son avancement (sorraa) ; null sinon
+    transfer: row.status >= 4 ? null : options.transfer ?? null,
     awaitingRelease: waiting !== null && waiting.nextAttemptAt === undefined,
     waiting,
     note: row.status === REQUEST_DECLINED ? row.notes : null,

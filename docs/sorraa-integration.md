@@ -20,7 +20,16 @@ Combinaisons possibles : sorraa pour tout, Radarr pour les films et sorraa pour 
 
 Côté sorraa, une demande MediaHub devient un `POST /requests` (tmdbId, saisons, `requester.ref` = id MediaHub) ; sorraa ajoute le titre, surveille les saisons et lance la recherche. `media_requests.external_id` vaut `sorraa:<id>`. Le statut se lit par `GET /availability` (médias présents dans sorraa avec ou sans demande MediaHub : états par saison, `progress`, `etaSeconds`, raison d'attente en `waiting`), en lot par `POST /availability-queries` pour la route de disponibilité en lot de l'API joueur. Repli sur `GET /requests` pour un sorraa plus ancien.
 
-La progression (`progress`) alimente la barre et la fenêtre de statut du média (détail via `GET /grabs?active&mediaId`) et le champ `progress` (0-100) de l'API joueur ; la raison d'attente passe dans `waiting` (avec `nextAttemptAt`).
+La progression (`progress`) alimente le champ `progress` (0-100) de l'API joueur ; la raison d'attente passe dans `waiting` (avec `nextAttemptAt`).
+
+## Suivi par release
+
+`lib/download-managers/transfer.ts` range chaque grab de sorraa sur un parcours à quatre étapes, demandé, téléchargement, import, disponible : son étape fine (`stage`, le même découpage que l'interface de sorraa), l'étape du parcours (`step`), son état (`state`) et son avancement, avec tout ce que sorraa en dit (vitesse, sources, client, fichier en cours de copie, essais d'import). `getDownloadStatus` lit `GET /grabs?mediaId` et, pour une série, `GET /media/{id}` (gardé dix minutes) qui dit de quelle saison et de quel épisode parle chaque grab.
+
+- La fiche (`MediaDownloadProgressBar`) et la fenêtre de statut (`DownloadStatusModal`) dessinent ce parcours avec `TransferList` : un point par étape, et le trait qui part de l'étape en cours comme barre de progression. Radarr et Sonarr, qui ne donnent qu'un résumé, sont posés sur le même parcours (`_utils/legacy-transfers.ts`).
+- L'API joueur rend ces releases dans `transfers` de `GET /progress/:tmdbId`, et le résumé d'un titre (`summariseTransfers`) dans `transfer` de chaque demande. Pour une liste, la file entière est lue une fois (`GET /grabs?tab=queue`, gardée 3 secondes).
+
+Vérification, sans base ni réseau : `npx tsx scripts/verify-transfers.ts`.
 
 ## Recherche interactive (API du lecteur)
 

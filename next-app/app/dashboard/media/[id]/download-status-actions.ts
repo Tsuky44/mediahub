@@ -3,6 +3,7 @@
 import { getRadarrServiceForUser, getSonarrServiceForUser } from '@/lib/auth'
 import { getDownloadManager } from '@/lib/download-managers'
 import type { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
+import type { Transfer } from '@/lib/download-managers/transfer'
 import { QBittorrentCache } from '@/lib/services/qbittorrent-cache'
 import { RadarrQueueItem } from '@/lib/services/radarr'
 import { SonarrQueueItem, SonarrSeries, SonarrSeason } from '@/lib/services/sonarr'
@@ -56,6 +57,8 @@ export interface DownloadStatus {
     language?: string
     seasons?: SeasonInfo[]
     imports?: ImportInfo[]
+    /** Une entree par release en route, sur le parcours a quatre etapes (sorraa). */
+    transfers?: Transfer[]
 }
 
 function formatTime(seconds: number) {

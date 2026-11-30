@@ -55,20 +55,58 @@ export interface SorraaImportProgress {
   bytesDone: number
   /** Fichier en cours de copie ; absent entre deux fichiers. */
   current?: string
+  /** Ce que fait l'import qui tourne : preparing, copying, flushing, finishing. */
+  step?: string
+  /** Taille du fichier en cours de copie, et ce qui en est ecrit. */
+  currentBytes?: number
+  currentBytesDone?: number
+  /** Octets ecrits par seconde, sur les dix dernieres secondes. */
+  speed?: number
+  etaSeconds?: number
+  /** Depuis combien de temps rien ne s'ecrit pendant une copie. */
+  idleSeconds?: number
 }
 
+/** Ou en est le travail d'import d'un telechargement termine (absent : rien n'est prevu). */
+export interface SorraaImportJob {
+  state: 'running' | 'waiting' | 'retrying'
+  attempts: number
+  nextTryAt?: string
+  lastError?: string
+}
+
+/** Un « grab » de sorraa : une release remise a un client de telechargement (schema `Grab`). */
 export interface SorraaGrab {
   id: number
   mediaId: number
   mediaTitle?: string
   releaseName: string
+  /** sent, queued, downloading, paused, stalled, completed, failed, missing, imported, import_failed. */
   status: string
+  /** 0 a 1. */
   progress: number
+  size?: number
   sizeLeft: number
   speed: number
   etaSeconds?: number
   message?: string
   unitId?: number
+  protocol?: string
+  indexer?: string
+  downloadClient?: string
+  /** Ce que fait le client quand le statut ne le dit pas : metadata, checking, allocating, moving, error. */
+  clientDetail?: string
+  seeds?: number
+  swarmSeeds?: number
+  peers?: number
+  availability?: number
+  grabbedAt?: string
+  updatedAt?: string
+  statusSince?: string
+  lastActivityAt?: string
+  importJob?: SorraaImportJob
+  /** Pourquoi l'import a echoue (code), a cote de `message`. */
+  importFailure?: string
   /** Present des que l'import a commence, gardee apres un echec. */
   importProgress?: SorraaImportProgress
 }
@@ -293,6 +331,26 @@ export class SorraaService {
     const q = new URLSearchParams({ mediaId: String(mediaId), limit: '200' })
     const page = await this.call<{ items: SorraaGrab[] }>('GET', `/grabs?${q}`)
     return page.items ?? []
+  }
+
+  /**
+   * La file de sorraa, tous titres confondus : ce qui se telecharge, attend son import, s'importe
+   * ou dont l'import a echoue. Un sorraa d'avant l'onglet `queue` ne rend que ce qui se telecharge.
+   */
+  async listQueueGrabs(): Promise<SorraaGrab[]> {
+    try {
+      const page = await this.call<{ items: SorraaGrab[] }>('GET', '/grabs?tab=queue&limit=200')
+      return page.items ?? []
+    } catch (e) {
+      if (!(e instanceof SorraaError) || e.status !== 400) throw e
+    }
+    return this.listActiveGrabs()
+  }
+
+  /** Les films, saisons et episodes d'un titre : dit de quoi parle le `unitId` d'un telechargement. */
+  async getMediaUnits(mediaId: number): Promise<SorraaUnit[]> {
+    const media = await this.call<{ units?: SorraaUnit[] }>('GET', `/media/${mediaId}`)
+    return media.units ?? []
   }
 }
 

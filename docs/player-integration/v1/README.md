@@ -36,7 +36,7 @@ Erreur : `{ "error": "message", "code": "unauthorized|forbidden|not_found|bad_re
 | `GET /catalog?type=&query=&page=` | `read Media` | Tendances ou recherche TMDB, statut de chaque titre |
 | `GET /media/:tmdbId?type=movie\|tv` | `read Media` | Fiche d'un titre et état de ses saisons |
 | `GET /availability/:tmdbId?type=` | `read Media` | Disponibilité, saisons, raison d'attente (`availability.json`) |
-| `GET /progress/:tmdbId?type=` | `read Media` | Téléchargement et import en cours du titre, ceux des widgets de la fiche (Radarr, Sonarr ou sorraa) : `{ active, downloading, download: { progress, timeleft, speed, size, sizeLeft, releaseTitle } \| null, imports: [{ releaseName, progress, files, filesDone, size, sizeDone, sizeLeft, current, failed, message }] }` |
+| `GET /progress/:tmdbId?type=` | `read Media` | Ce qui est en route pour le titre (`progress.json`) : `transfers`, une entrée par release sur le parcours à quatre étapes (voir « Suivi d'une release »), et le résumé d'avant, `{ active, downloading, download: { progress, timeleft, speed, size, sizeLeft, releaseTitle } \| null, imports: [{ releaseName, progress, files, filesDone, size, sizeDone, sizeLeft, current, failed, message }] }` |
 | `POST /availability` | `read Media` | Même chose pour 100 titres maximum (`availability_batch_request.json`, réponse `availability_batch.json`) |
 | `POST /requests` | `create MediaRequest` | Crée une demande (`request_create.json` puis `request_create_response.json`) |
 | `GET /requests?scope=mine\|all&type=&limit=&before=` | `mine` : `read` ou `create MediaRequest` ; `all` : `read MediaRequest` | Liste, plus récente d'abord, paginée par `nextBefore` (`requests_list.json`) |
@@ -82,13 +82,46 @@ Objet `request` (listes, détail, création, évènements) :
 | `status` | texte | `pending`, `approved`, `processing`, `partial`, `available`, `declined` |
 | `statusCode` | entier | 1, 2, 3, 4, 5 ou 6 (refusée) |
 | `requestedAt`, `updatedAt` | ISO 8601 | |
-| `progress` | nombre ou null | réservé, toujours `null` en v1 |
+| `progress` | nombre ou null | 0 à 100, ce qui est arrivé de ce qui se télécharge pour le titre (sorraa) ; `null` sinon |
+| `transfer` | objet ou null | `{ step, state, progress, count }` : l'étape en cours du titre (`download` ou `import`), son état, son avancement de 0 à 100 et le nombre de releases en route (sorraa, `requests_list_downloading.json`) ; `null` hors sorraa, quand rien n'est en route, et dans les évènements |
 | `awaitingRelease` | booléen | le titre n'est pas encore sorti |
 | `waiting` | objet ou null | `{ message, releaseDate }`: pourquoi rien ne se télécharge encore, en français, prêt à afficher |
 | `note` | texte ou null | motif du refus |
 | `requester` | texte | nom du demandeur (présent sauf dans `POST /requests`) |
 
-`waiting` n'est calculé que pour les demandes pas encore partielles (statut < 4).
+`waiting`, `progress` et `transfer` ne sont calculés que pour les demandes pas encore partielles (statut < 4).
+
+### Suivi d'une release
+
+Le parcours a quatre étapes : demandé, téléchargement, import, disponible. Une
+release en route en est à la deuxième ou à la troisième (`step`) ; la première
+est franchie, la dernière la retire de la liste. `state` dit comment va l'étape
+en cours, `progress` où elle en est. Avec sorraa, `transfers` de
+`GET /progress/:tmdbId` rend une entrée par release (`lib/download-managers/transfer.ts`) :
+
+| Champ | Type | Sens |
+|---|---|---|
+| `id` | entier | le grab de sorraa |
+| `releaseName` | texte | |
+| `season`, `episode` | entier ou null | la saison et l'épisode visés ; `null` pour un film ou un titre entier |
+| `stage` | texte | `sent`, `queued`, `downloading`, `stalled`, `paused`, `import_waiting`, `importing`, `import_retrying`, `import_unplanned`, `import_failed`, `failed`, `missing` |
+| `step` | `download`\|`import` | l'étape du parcours où en est la release |
+| `state` | `active`\|`waiting`\|`stuck`\|`failed` | elle avance, attend son tour, est bloquée, a échoué |
+| `progress` | nombre | 0 à 100, l'avancement de l'étape en cours |
+| `message` | texte ou null | pourquoi la release a échoué ou disparu |
+| `download` | objet | `progress` (0 à 100), `size`, `sizeLeft` (octets), `speed` (octets par seconde), `etaSeconds`, `client`, `clientDetail` (`metadata`, `checking`, `allocating`, `moving`, `error`), `indexer`, `protocol`, `seeds`, `swarmSeeds`, `peers`, `availability`, `grabbedAt`, `statusSince`, `lastActivityAt` |
+| `import` | objet ou null | présent à l'étape `import` : `state` (`running`, `waiting`, `retrying` ou null), `step` (`preparing`, `copying`, `flushing`, `finishing`), `progress`, `files`, `filesDone`, `bytes`, `bytesDone`, `current` (fichier en cours), `currentProgress` (0 à 100 de ce fichier), `speed`, `etaSeconds`, `idleSeconds`, `attempts`, `nextTryAt`, `lastError`, `failure` (code de sorraa) |
+
+Les nombres sont bruts (octets, secondes) : le client les met en forme dans sa
+langue. La liste tient tout ce qui est dans la file de sorraa (téléchargement,
+attente d'import, import, import échoué), l'import d'abord, et un échec de
+téléchargement de moins de 24 h tant que rien de plus récent n'a été pris pour
+le même film, saison ou épisode. Radarr et Sonarr ne donnent pas ce détail :
+`transfers` est vide, `download` et `imports` restent seuls.
+
+`download` ne compte que ce qui est encore chez le client de téléchargement :
+une release terminée qui attend son import n'y est plus (elle y donnait une
+barre à 100 % sans titre).
 
 ### Modération
 
