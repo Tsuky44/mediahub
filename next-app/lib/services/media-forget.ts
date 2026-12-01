@@ -3,6 +3,7 @@ import { db } from '@/lib/db/drizzle'
 import { episodeBatches, mediaRequests } from '@/lib/db/schema'
 import { forget } from '@/lib/cache'
 import { logger } from '@/lib/logger'
+import { readSettings } from '@/lib/settings'
 import { getManagerKind, type ManagerKind } from '@/lib/download-managers'
 import { getSorraaService, SorraaError, toSorraaKind } from '@/lib/services/sorraa'
 import { getRadarrService } from '@/lib/services/radarr'
@@ -50,6 +51,13 @@ export class ForgetError extends Error {
 const saysTimeout = (message?: string) => /timeout/i.test(message ?? '')
 
 export async function forgetMedia(input: ForgetInput): Promise<ForgetOutcome> {
+  // `getSetting` avale une base illisible et rend '' : le gestionnaire passerait pour absent, et
+  // Onyx effacerait un titre encore suivi. Cette lecture-ci leve une erreur.
+  if (!input.skipManager) {
+    await readSettings(['download_manager_movie', 'download_manager_tv'] as const).catch((e: Error) => {
+      throw new ForgetError(`les réglages de MediaHub sont illisibles : ${e.message}`, 'arr')
+    })
+  }
   const manager = await getManagerKind(input.mediaType)
   const managerRemoved = input.skipManager ? false : await removeFromManager(manager, input)
   // Emby ne donne pas toujours le TMDB d'une saison : sans lui, pas de demande a retrouver.
@@ -66,6 +74,8 @@ async function removeFromManager(manager: ManagerKind, input: ForgetInput): Prom
     try {
       const media = await sorraa.findMedia(toSorraaKind(mediaType), tmdbId)
       if (!media) return false
+      // sorraa rend le titre demande ; un autre (filtre ignore) ne se supprime pas a sa place.
+      if (media.tmdbId !== tmdbId || media.kind !== toSorraaKind(mediaType)) throw new Error('sorraa a rendu un autre titre')
       if (season !== undefined) await sorraa.removeSeason(media.id, season, { deleteFiles })
       else await sorraa.removeMedia(media.id, { deleteFiles })
       return true
@@ -115,6 +125,8 @@ export async function findSonarrSeries(sonarr: SonarrService, tvdbId?: number, t
   if (tvdbId) return sonarr.getSeriesByTvdbId(tvdbId)
   if (!tmdbId) return null
   const all = await sonarr.getSeriesOrThrow()
+  // Un Sonarr qui ne dit aucun id TMDB (v3) ne permet pas de conclure que la serie n'y est pas.
+  if (all.length > 0 && !all.some(s => s.tmdbId)) throw new Error('ce Sonarr ne donne pas les identifiants TMDB')
   return all.find(s => s.tmdbId === Number(tmdbId)) ?? null
 }
 
