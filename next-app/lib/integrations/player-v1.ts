@@ -5,6 +5,7 @@ import { mediaRequests } from '@/lib/db/schema'
 import { defineAbilityFor } from '@/lib/ability'
 import { authenticatePlayerIntegration, type PlayerIntegrationUser } from '@/lib/integrations/player-integration-auth'
 import { getMediaAvailability, toPlayerStatus, type MediaAvailability } from '@/lib/services/media-status'
+import { posterOf } from '@/lib/services/request-posters'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { getManagerKind } from '@/lib/download-managers'
 import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
@@ -111,6 +112,11 @@ function parseMetadata(row: RequestRow): { posterPath?: string | null; seasons?:
   }
 }
 
+/** L'affiche de la demande ; absente de la ligne, elle se complete depuis TMDB sans faire attendre. */
+export function requestPoster(row: RequestRow): string | null {
+  return posterOf(row, parseMetadata(row).posterPath)
+}
+
 export interface WaitingInfo {
   message: string
   releaseDate: string | null
@@ -208,7 +214,7 @@ export function serializeRequest(row: RequestRow, options: SerializeOptions = {}
     mediaType: row.mediaType,
     tmdbId: Number.parseInt(row.tmdbId, 10),
     title: row.title,
-    posterPath: meta.posterPath ?? null,
+    posterPath: requestPoster(row),
     seasons: (meta.seasons ?? []).slice().sort((a, b) => a - b),
     status: requestStatusName(row.status),
     statusCode: row.status,

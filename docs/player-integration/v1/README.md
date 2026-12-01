@@ -91,6 +91,11 @@ Objet `request` (listes, détail, création, évènements) :
 | `note` | texte ou null | motif du refus |
 | `requester` | texte | nom du demandeur (présent sauf dans `POST /requests`) |
 
+`posterPath` est un chemin TMDB (`/abc.jpg`), plus rarement une adresse complète d'un autre hôte.
+Absent de la demande, il se lit chez TMDB en tâche de fond, sans retarder la réponse : il peut valoir
+`null` à une première lecture et être là à la suivante. Vérification, sans base ni réseau :
+`npx tsx scripts/verify-posters.ts`.
+
 `waiting`, `progress` et `transfer` ne sont calculés que pour les demandes pas encore partielles (statut < 4).
 
 ### Suivi d'une release
