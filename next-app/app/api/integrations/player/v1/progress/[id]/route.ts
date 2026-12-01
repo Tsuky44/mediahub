@@ -32,8 +32,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const imports = status?.imports ?? []
   const transfers = status?.transfers ?? []
   const downloading = status?.isDownloading === true
+  // Ce qui est arrive depuis moins de dix heures, avec le temps mis a chaque etape (sorraa). A
+  // part de `transfers` : un client d'avant ne le lit pas, et ne prend pas une release arrivee
+  // pour une release en route. `active` ne dit que ce qui est encore en route.
+  const finished = status?.finished ?? []
   if (!status || (!downloading && imports.length === 0 && transfers.length === 0)) {
-    return NextResponse.json({ active: false, downloading: false, download: null, imports: [], transfers: [] })
+    return NextResponse.json({ active: false, downloading: false, download: null, imports: [], transfers: [], finished })
   }
 
   return NextResponse.json({
@@ -42,6 +46,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     // Une entree par release, sur le parcours demande, telechargement, import, disponible
     // (sorraa). `download` et `imports` restent pour les clients d'avant.
     transfers,
+    finished,
     download: downloading
       ? {
           progress: status.progress,

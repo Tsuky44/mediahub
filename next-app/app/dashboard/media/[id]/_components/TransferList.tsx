@@ -2,8 +2,8 @@
 
 import { Fragment } from 'react'
 import { Check, Pause, X } from 'lucide-react'
-import type { Transfer, TransferState, TransferStep } from '@/lib/download-managers/transfer'
-import { TRANSFER_STEPS, describeTransfer, originOf, stepIndex, unitLabel } from '@/lib/download-managers/transfer-text'
+import type { FinishedTransfer, Transfer, TransferState, TransferStep } from '@/lib/download-managers/transfer'
+import { TRANSFER_STEPS, arrivedText, describeRecap, describeTransfer, finishedOrigin, originOf, stepIndex, unitLabel } from '@/lib/download-managers/transfer-text'
 
 type DotState = 'done' | 'todo' | TransferState
 
@@ -58,7 +58,8 @@ function Dot({ state }: { state: DotState }) {
  * L'état d'un point se lit à sa forme (coché, plein, creux, pause, croix) autant qu'à sa couleur.
  */
 export function TransferTrack({ step, state, progress, labels = true }: {
-  step: TransferStep
+  /** `available` : la release est arrivée, les quatre étapes sont franchies. */
+  step: TransferStep | 'available'
   state: TransferState
   /** 0 à 100, l'avancement de l'étape en cours. */
   progress: number
@@ -67,7 +68,9 @@ export function TransferTrack({ step, state, progress, labels = true }: {
   const current = stepIndex(step)
   const dot = (i: number): DotState => (i < current ? 'done' : i > current ? 'todo' : state)
   const fill = (i: number) => (i < current ? 100 : i > current ? 0 : Math.min(Math.max(progress, 0), 100))
-  const summary = `Étape : ${TRANSFER_STEPS[current]}, ${STATE_WORD[state]}${state === 'active' ? `, ${Math.round(progress)} %` : ''}`
+  const summary = current >= TRANSFER_STEPS.length
+    ? 'Étape : Disponible, fait'
+    : `Étape : ${TRANSFER_STEPS[current]}, ${STATE_WORD[state]}${state === 'active' ? `, ${Math.round(progress)} %` : ''}`
 
   const last = TRANSFER_STEPS.length - 1
 
@@ -142,23 +145,63 @@ export function TransferCard({ transfer, details, origin = false }: {
   )
 }
 
-/** Les releases en route d'un titre ; au-delà de `max`, le reste est compté. */
-export function TransferList({ transfers, detailsById, max, origin }: {
+/**
+ * Une release arrivée depuis peu : les quatre étapes franchies, le temps mis à chacune et en
+ * tout, et quand elle est arrivée. Elle reste là dix heures (FINISHED_FOR_MS) : on retrouve ce
+ * qui s'est passé sans avoir eu l'écran sous les yeux.
+ */
+export function FinishedCard({ finished, origin = false }: { finished: FinishedTransfer; origin?: boolean }) {
+  const unit = unitLabel(finished)
+  const from = origin ? finishedOrigin(finished) : ''
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-[11px] text-gray-400" title={finished.releaseName}>
+          {unit && <span className="mr-2 font-bold text-white">{unit}</span>}
+          <span className="font-mono text-gray-500">{finished.releaseName}</span>
+        </p>
+        <span className="shrink-0 text-xs font-bold text-emerald-400">Disponible</span>
+      </div>
+      <TransferTrack step="available" state="active" progress={100} />
+      <p className="text-[10px] text-gray-400">{describeRecap(finished).join(' • ')}</p>
+      <p className="truncate text-[10px] text-gray-500">{arrivedText(finished)}</p>
+      {from && <p className="truncate text-[10px] text-gray-600">{from}</p>}
+    </div>
+  )
+}
+
+/**
+ * Les releases d'un titre : celles en route, puis celles arrivées depuis peu. Au-delà de `max`,
+ * le reste est compté.
+ */
+export function TransferList({ transfers, finished = [], detailsById, max, origin }: {
   transfers: Transfer[]
+  finished?: FinishedTransfer[]
   detailsById?: Map<number, string[]>
   max?: number
   origin?: boolean
 }) {
   const shown = max ? transfers.slice(0, max) : transfers
+  const room = max ? Math.max(max - shown.length, 0) : finished.length
+  const shownFinished = finished.slice(0, room)
   const hidden = transfers.length - shown.length
+  const hiddenFinished = finished.length - shownFinished.length
   return (
     <div className="space-y-4 divide-y divide-white/5 [&>*:not(:first-child)]:pt-4">
       {shown.map((transfer) => (
         <TransferCard key={transfer.id} transfer={transfer} details={detailsById?.get(transfer.id)} origin={origin} />
       ))}
+      {shownFinished.map((item) => (
+        <FinishedCard key={`done-${item.id}`} finished={item} origin={origin} />
+      ))}
       {hidden > 0 && (
         <p className="text-[10px] font-semibold text-gray-500">
           + {hidden} autre{hidden > 1 ? 's' : ''} release{hidden > 1 ? 's' : ''} en route
+        </p>
+      )}
+      {hiddenFinished > 0 && (
+        <p className="text-[10px] font-semibold text-gray-500">
+          + {hiddenFinished} autre{hiddenFinished > 1 ? 's' : ''} release{hiddenFinished > 1 ? 's' : ''} arrivée{hiddenFinished > 1 ? 's' : ''} depuis peu
         </p>
       )}
     </div>

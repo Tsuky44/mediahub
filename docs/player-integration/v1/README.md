@@ -46,6 +46,7 @@ Erreur : `{ "error": "message", "code": "unauthorized|forbidden|not_found|bad_re
 | `GET /requests/feed?after=<curseur>&limit=` | `read MediaRequest` | Nouvelles demandes de tous les comptes, du plus ancien au plus récent (`request_feed.json`). `cursor` est à repasser dans `after`. Sans `after`, la réponse ne contient que le curseur courant (`requests` vide). Sondage de secours si le webhook manque |
 | `GET /releases?tmdbId=&type=movie\|tv&season=&episode=` | `interactive_search` (sur `Media` ou `Downloads`) | Recherche interactive pour un film, une saison (`season` seule) ou un épisode (`season` et `episode`) : `{ manager, releases }` (`releases.json`, `releases_arr.json`) |
 | `POST /releases` | `interactive_search` | Envoie la release choisie au téléchargement (`release_grab.json`, `release_grab_arr.json`). `{ success: true }` |
+| `POST /transfers/:id/import` | `manage Downloads` ou `manage Media` (`can.retryImport` du ping) | Relance l'import d'une release dont l'import a échoué ou n'est pas prévu ; `:id` est celui de la release dans `transfers`. sorraa le remet en file et répond tout de suite : `{ success: true }`. `409` quand il n'y a rien à relancer, `404` release inconnue, `503` sans sorraa |
 
 ### Recherche interactive
 
@@ -123,6 +124,26 @@ le même film, saison ou épisode. Radarr et Sonarr ne donnent pas ce détail :
 une release terminée qui attend son import n'y est plus (elle y donnait une
 barre à 100 % sans titre).
 
+`finished` garde dix heures ce qui est arrivé dans la bibliothèque de sorraa,
+à part de `transfers` pour qu'un client d'avant ne le prenne pas pour une
+release en route. `active` ne dit que ce qui est encore en route. Chaque entrée
+porte `id`, `releaseName`, `season`, `episode`, `size`, `files`, `client`,
+`indexer`, `protocol`, les quatre moments du parcours (`requestedAt`,
+`grabbedAt`, `downloadedAt`, `importedAt`, ISO 8601) et `recap`, le temps mis
+à chaque étape en secondes :
+
+| Champ de `recap` | Sens |
+|---|---|
+| `waitSeconds` | de la demande à la prise d'une release ; `null` sans demande connue avant la prise |
+| `downloadSeconds`, `importSeconds` | le téléchargement, puis l'import ; `null` ensemble quand la fin du téléchargement n'a pas été vue passer |
+| `transferSeconds` | de la prise à l'arrivée, toujours connu : c'est lui qu'on écrit quand les deux précédents manquent |
+| `totalSeconds` | de la demande (à défaut, de la prise) à l'arrivée |
+
+sorraa garde l'heure de fin d'un téléchargement mais ne la rend pas : MediaHub
+la note au passage, tant que la release attend ou subit son import, et la
+garde en mémoire. Si personne ne regardait à ce moment-là, ou après un
+redémarrage de MediaHub, `downloadedAt` vaut `null`.
+
 ### Modération
 
 `PATCH /requests/:id` avec `{ "action": "approve" }` ou
@@ -161,7 +182,7 @@ Onyx répond `2xx`. MediaHub réessaie 3 fois (0,5 s puis 1 s) sur erreur résea
 | `request.created` | demande créée via l'API | `{ request, requesterId }` (`event_request_created.json`) |
 | `request.status_changed` | import Radarr/Sonarr, approbation, refus | `{ request, previousStatus, requesterId }` (`event_request_status_changed.json`) |
 | `request.deleted` | suppression via l'API | `{ request, requesterId }` |
-| `media.imported` | import fini par Radarr ou Sonarr | `{ tmdbId, mediaType, seasons?, paths }` (`event_media_imported.json`) |
+| `media.imported` | import fini par Radarr, Sonarr ou sorraa | `{ tmdbId, mediaType, seasons?, paths, settled? }` (`event_media_imported.json`). `settled: true` (sorraa) : le fichier est en place et entier, Onyx peut le regarder tout de suite au lieu d'attendre la fin d'un déplacement |
 
 `paths` sont les chemins vus par Radarr/Sonarr (peut être vide si l'évènement
 Radarr/Sonarr n'en donne pas). Les créations faites depuis l'interface web de

@@ -10,8 +10,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SorraaGrab } from '@/lib/services/sorraa'
-import { dueForWatch, MAX_WATCHED, stageOfGrab, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
-import { describeTransfer, unitLabel } from '@/lib/download-managers/transfer-text'
+import { dueForWatch, finishedFromGrabs, MAX_WATCHED, noteDownloaded, stageOfGrab, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
+import { describeRecap, describeTransfer, formatSpan, unitLabel } from '@/lib/download-managers/transfer-text'
 
 const NOW = Date.parse('2026-11-30T20:15:00Z')
 const GB = 1024 ** 3
@@ -149,5 +149,51 @@ const due = dueForWatch([
 assert.deepEqual(due.map((g) => g.id), [3, 4, 1])
 // Jamais plus que ce que sorraa accepte de suivre a la fois.
 assert.equal(dueForWatch(Array.from({ length: 30 }, (_, i) => grab({ id: 100 + i, status: 'stalled' })), new Map(), NOW).length, MAX_WATCHED)
+
+
+// --- ce qui est arrive depuis peu, et le temps mis a chaque etape ---------------------------
+// Une release importee reste montree dix heures. sorraa ne rend pas l'heure de fin du
+// telechargement : elle est notee au passage, tant que la release attend ou subit son import.
+const seenDownloads = new Map<number, number>()
+const done = grab({
+  id: 811, unitId: 8, releaseName: 'Show.S01E03.MULTi.1080p.WEB.H264-GRP', status: 'completed', progress: 1, size: 2 * GB,
+  downloadClient: 'qBittorrent', indexer: 'Indexeur A', protocol: 'torrent',
+  grabbedAt: '2026-11-30T20:05:00Z', statusSince: '2026-11-30T20:06:32Z',
+  importJob: { state: 'running', attempts: 0 },
+  importProgress: { files: 1, filesDone: 0, bytes: 2 * GB, bytesDone: GB },
+})
+noteDownloaded([done, grab({ id: 901, status: 'downloading', statusSince: '2026-11-30T20:00:00Z' })], seenDownloads, NOW)
+assert.deepEqual([...seenDownloads.keys()], [811])
+// Une fois notee, l'heure ne bouge plus : un import relance change le statut, pas la fin du telechargement.
+noteDownloaded([{ ...done, statusSince: '2026-11-30T20:09:00Z' }], seenDownloads, NOW)
+assert.equal(seenDownloads.get(811), Date.parse('2026-11-30T20:06:32Z'))
+
+const imported = { ...done, status: 'imported', statusSince: '2026-11-30T20:06:46Z', importJob: undefined }
+const episodeUnits = [{ id: 8, kind: 'episode' as const, seasonNumber: 1, episodeNumber: 3 }]
+// Demande a 20:04:48, prise a 20:05:00, telechargee a 20:06:32, importee a 20:06:46.
+const requestedAt = (season: number | null, before: number) => {
+  assert.equal(season, 1)
+  const at = Date.parse('2026-11-30T20:04:48Z')
+  return at <= before ? at : null
+}
+const [arrived] = finishedFromGrabs([imported], episodeUnits, { now: NOW, downloadedAt: seenDownloads, requestedAt })
+assert.deepEqual(arrived.recap, { waitSeconds: 12, downloadSeconds: 92, importSeconds: 14, transferSeconds: 106, totalSeconds: 118 })
+assert.deepEqual([arrived.season, arrived.episode, arrived.files], [1, 3, 1])
+assert.deepEqual(describeRecap(arrived), ['Attente 12s', 'Téléchargement 1m 32s', 'Import 14s', 'Total 1m 58s'])
+assert.equal(formatSpan(3725), '1h 02m')
+// L'exemple du contrat est ce que le code produit.
+assert.deepEqual(example.finished, [arrived])
+
+// La fin du telechargement n'a pas ete vue passer (personne ne regardait, ou MediaHub a
+// redemarre) : telechargement et import sont dits ensemble, sans demande connue le total part de la prise.
+const [unseen] = finishedFromGrabs([imported], episodeUnits, { now: NOW })
+assert.deepEqual(unseen.recap, { waitSeconds: null, downloadSeconds: null, importSeconds: null, transferSeconds: 106, totalSeconds: 106 })
+assert.deepEqual(describeRecap(unseen), ['Téléchargement et import 1m 46s', 'Total 1m 46s'])
+
+// Dix heures apres, la release n'est plus montree ; une release en route par-dessus la remplace.
+assert.equal(finishedFromGrabs([imported], episodeUnits, { now: NOW + 11 * 3600_000 }).length, 0)
+assert.equal(finishedFromGrabs([grab({ id: 950, unitId: 8, status: 'downloading' }), imported], episodeUnits, { now: NOW }).length, 0)
+// Ce qui est encore en route n'y figure jamais.
+assert.equal(finishedFromGrabs([done], episodeUnits, { now: NOW }).length, 0)
 
 console.log('verify-transfers : OK')

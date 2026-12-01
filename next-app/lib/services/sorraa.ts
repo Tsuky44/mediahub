@@ -103,6 +103,8 @@ export interface SorraaGrab {
   grabbedAt?: string
   updatedAt?: string
   statusSince?: string
+  /** Quand le telechargement s'est termine. sorraa le garde mais ne le rend pas encore : lu s'il arrive. */
+  downloadedAt?: string
   lastActivityAt?: string
   importJob?: SorraaImportJob
   /** Pourquoi l'import a echoue (code), a cote de `message`. */
@@ -354,6 +356,20 @@ export class SorraaService {
    */
   async watchGrab(grabId: number): Promise<SorraaGrab> {
     return this.call<SorraaGrab>('GET', `/grabs/${grabId}?watch=true`, { timeoutMs: 5000 })
+  }
+
+  /**
+   * Remet en file l'import d'un telechargement termine ou d'un import echoue (`POST /grab-actions`,
+   * action `import`). sorraa repond tout de suite : l'import tourne ensuite a son tour, et le
+   * suivi le montre. `done` faux : sorraa dit pourquoi dans `problem`.
+   */
+  async retryImport(grabId: number): Promise<{ done: boolean; problem?: string }> {
+    const report = await this.call<{ results?: Array<{ grabId: number; done: boolean; problem?: { detail?: string; title?: string } }> }>(
+      'POST', '/grab-actions', { body: { action: 'import', grabIds: [grabId] }, timeoutMs: 15_000 },
+    )
+    const result = report.results?.[0]
+    if (!result) return { done: false }
+    return { done: result.done, problem: result.problem?.detail || result.problem?.title }
   }
 
   /** Les films, saisons et episodes d'un titre : dit de quoi parle le `unitId` d'un telechargement. */

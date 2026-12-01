@@ -1,4 +1,4 @@
-import type { Transfer, TransferStage, TransferStep } from './transfer'
+import type { FinishedTransfer, Transfer, TransferStage, TransferStep } from './transfer'
 
 /**
  * Les mots du parcours d'une release, pour l'interface de MediaHub (Onyx ecrit les siens, en deux
@@ -8,8 +8,8 @@ import type { Transfer, TransferStage, TransferStep } from './transfer'
 /** Les quatre etapes du parcours, dans l'ordre. */
 export const TRANSFER_STEPS = ['Demandé', 'Téléchargement', 'Import', 'Disponible'] as const
 
-/** Le rang de l'etape en cours parmi les quatre. */
-export const stepIndex = (step: TransferStep) => (step === 'download' ? 1 : 2)
+/** Le rang de l'etape en cours parmi les quatre ; 'available' : toutes sont franchies. */
+export const stepIndex = (step: TransferStep | 'available'): number => (step === 'download' ? 1 : step === 'import' ? 2 : TRANSFER_STEPS.length)
 
 /** Au-dela, une copie qui n'ecrit rien est dite figee (meme seuil que sorraa). */
 const COPY_STUCK_SECONDS = 15
@@ -165,4 +165,50 @@ export function describeTransfer(transfer: Transfer, now: number = Date.now()): 
 /** D'ou vient la release et qui la telecharge : « YGG • qBittorrent • torrent ». */
 export function originOf(transfer: Transfer): string {
   return [transfer.download.indexer, transfer.download.client, transfer.download.protocol].filter(Boolean).join(' • ')
+}
+
+/** Une duree a la seconde pres, pour un recap : « 42s », « 1m 32s », « 2h 05m ». */
+export function formatSpan(seconds: number): string {
+  const total = Math.max(Math.round(seconds), 0)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const sec = total % 60
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`
+  if (m > 0) return sec > 0 ? `${m}m ${sec}s` : `${m}m`
+  return `${sec}s`
+}
+
+/**
+ * Le recap d'une release arrivee : le temps mis a chaque etape, puis en tout. Quand la fin du
+ * telechargement n'a pas ete vue passer, telechargement et import sont dits ensemble.
+ */
+export function describeRecap(finished: FinishedTransfer): string[] {
+  const { recap } = finished
+  const lines: string[] = []
+  if (recap.waitSeconds !== null) lines.push(`Attente ${formatSpan(recap.waitSeconds)}`)
+  if (recap.downloadSeconds !== null && recap.importSeconds !== null) {
+    lines.push(`Téléchargement ${formatSpan(recap.downloadSeconds)}`)
+    lines.push(`Import ${formatSpan(recap.importSeconds)}`)
+  } else {
+    lines.push(`Téléchargement et import ${formatSpan(recap.transferSeconds)}`)
+  }
+  lines.push(`Total ${formatSpan(recap.totalSeconds)}`)
+  return lines
+}
+
+/** « Arrivé à 00:22 », avec le jour quand ce n'est pas aujourd'hui, la taille et les fichiers. */
+export function arrivedText(finished: FinishedTransfer, now: number = Date.now()): string {
+  const at = new Date(finished.importedAt)
+  const time = at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const sameDay = at.toDateString() === new Date(now).toDateString()
+  const day = at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  const facts = [sameDay ? `Arrivé à ${time}` : `Arrivé le ${day} à ${time}`]
+  if (finished.size > 0) facts.push(formatBytes(finished.size))
+  if (finished.files > 1) facts.push(`${finished.files} fichiers`)
+  return facts.join(' • ')
+}
+
+/** D'ou vient une release arrivee et qui l'a telechargee. */
+export function finishedOrigin(finished: FinishedTransfer): string {
+  return [finished.indexer, finished.client, finished.protocol].filter(Boolean).join(' • ')
 }

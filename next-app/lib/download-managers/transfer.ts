@@ -110,6 +110,46 @@ export interface TransferSummary {
   count: number
 }
 
+/** Le temps mis a chaque etape par une release arrivee, en secondes. */
+export interface TransferRecap {
+  /** De la demande a la prise d'une release ; null sans demande connue avant la prise. */
+  waitSeconds: number | null
+  /** De la prise a la fin du telechargement ; null quand cette fin n'a pas ete vue passer. */
+  downloadSeconds: number | null
+  /** De la fin du telechargement a l'arrivee dans la bibliotheque ; null de meme. */
+  importSeconds: number | null
+  /** Telechargement et import ensemble, de la prise a l'arrivee : toujours connu. */
+  transferSeconds: number
+  /** De la demande (a defaut, de la prise) a l'arrivee. */
+  totalSeconds: number
+}
+
+/**
+ * Une release arrivee dans la bibliotheque depuis peu (`finished` de GET /progress/:tmdbId) : elle
+ * reste montree FINISHED_FOR_MS, les quatre etapes franchies, avec le temps mis a chacune.
+ */
+export interface FinishedTransfer {
+  id: number
+  releaseName: string
+  season: number | null
+  episode: number | null
+  /** Octets. */
+  size: number
+  /** Combien de fichiers l'import a places. */
+  files: number
+  client: string | null
+  indexer: string | null
+  protocol: string | null
+  requestedAt: string | null
+  grabbedAt: string | null
+  downloadedAt: string | null
+  importedAt: string
+  recap: TransferRecap
+}
+
+/** Une release arrivee reste montree dix heures. */
+export const FINISHED_FOR_MS = 10 * 60 * 60 * 1000
+
 const ACTIVE = new Set(['sent', 'queued', 'downloading', 'paused', 'stalled'])
 const FAILED = new Set(['failed', 'missing'])
 
@@ -262,6 +302,94 @@ export function transfersFromGrabs(grabs: SorraaGrab[], units: SorraaUnit[] = []
       || (a.transfer.episode ?? 0) - (b.transfer.episode ?? 0)
       || a.index - b.index)
     .map(({ transfer }) => transfer)
+}
+
+const timeOf = (value: string | undefined | null): number | null => {
+  const at = Date.parse(value ?? '')
+  return Number.isNaN(at) ? null : at
+}
+const isoOf = (at: number | null): string | null => (at === null ? null : new Date(at).toISOString())
+const secondsBetween = (from: number, to: number): number => Math.max(Math.round((to - from) / 1000), 0)
+
+/**
+ * Note quand un telechargement s'est termine. sorraa garde cette heure mais ne la rend pas : tant
+ * qu'un telechargement termine attend ou subit son import, son statut `completed` date de sa fin.
+ * Vu passer a ce moment-la, il laisse ici de quoi separer plus tard le temps du telechargement de
+ * celui de l'import. Les heures de plus de `keepFor` sont oubliees.
+ */
+export function noteDownloaded(grabs: SorraaGrab[], seen: Map<number, number>, now: number, keepFor: number = FINISHED_FOR_MS * 2): void {
+  for (const [id, at] of seen) {
+    if (now - at > keepFor) seen.delete(id)
+  }
+  for (const grab of grabs) {
+    if (grab.status !== 'completed' || seen.has(grab.id)) continue
+    const at = timeOf(grab.statusSince)
+    if (at !== null) seen.set(grab.id, at)
+  }
+}
+
+export interface FinishedOptions {
+  now?: number
+  /** Les fins de telechargement vues passer (`noteDownloaded`), par grab. */
+  downloadedAt?: ReadonlyMap<number, number>
+  /** La demande la plus recente faite avant `before` pour cette saison (null : film ou titre entier). */
+  requestedAt?: (season: number | null, before: number) => number | null
+}
+
+/**
+ * Les releases arrivees depuis moins de FINISHED_FOR_MS, a partir des grabs d'un titre (les plus
+ * recents d'abord). Seule la derniere prise pour un film, une saison ou un episode compte : une
+ * release en route par-dessus (une mise a niveau) la remplace a l'ecran.
+ */
+export function finishedFromGrabs(grabs: SorraaGrab[], units: SorraaUnit[] = [], options: FinishedOptions = {}): FinishedTransfer[] {
+  const now = options.now ?? Date.now()
+  const unitById = new Map(units.map((u) => [u.id, u]))
+  const seen = new Set<number>()
+  const out: FinishedTransfer[] = []
+  for (const grab of grabs) {
+    const unitKey = grab.unitId ?? 0
+    if (seen.has(unitKey)) continue
+    seen.add(unitKey)
+    if (grab.status !== 'imported') continue
+    const importedAt = timeOf(grab.statusSince) ?? timeOf(grab.updatedAt)
+    if (importedAt === null || now - importedAt > FINISHED_FOR_MS || importedAt > now + 60_000) continue
+
+    const unit = grab.unitId ? unitById.get(grab.unitId) : undefined
+    const season = unit?.seasonNumber ?? null
+    const grabbedAt = timeOf(grab.grabbedAt)
+    const start = grabbedAt ?? importedAt
+    const noted = timeOf(grab.downloadedAt) ?? options.downloadedAt?.get(grab.id) ?? null
+    const downloadedAt = noted !== null && noted >= start && noted <= importedAt ? noted : null
+    const requested = options.requestedAt?.(season, start) ?? null
+    const requestedAt = requested !== null && requested <= start ? requested : null
+
+    out.push({
+      id: grab.id,
+      releaseName: grab.releaseName,
+      season,
+      episode: unit?.episodeNumber ?? null,
+      size: grab.size ?? 0,
+      files: grab.importProgress?.files ?? 0,
+      client: grab.downloadClient || null,
+      indexer: grab.indexer || null,
+      protocol: grab.protocol || null,
+      requestedAt: isoOf(requestedAt),
+      grabbedAt: isoOf(grabbedAt),
+      downloadedAt: isoOf(downloadedAt),
+      importedAt: new Date(importedAt).toISOString(),
+      recap: {
+        waitSeconds: requestedAt === null ? null : secondsBetween(requestedAt, start),
+        downloadSeconds: downloadedAt === null ? null : secondsBetween(start, downloadedAt),
+        importSeconds: downloadedAt === null ? null : secondsBetween(downloadedAt, importedAt),
+        transferSeconds: secondsBetween(start, importedAt),
+        totalSeconds: secondsBetween(requestedAt ?? start, importedAt),
+      },
+    })
+  }
+  return out.sort((a, b) =>
+    (a.season ?? 0) - (b.season ?? 0)
+    || (a.episode ?? 0) - (b.episode ?? 0)
+    || Date.parse(b.importedAt) - Date.parse(a.importedAt))
 }
 
 /** Vrai tant que la release est encore chez le client de telechargement. */

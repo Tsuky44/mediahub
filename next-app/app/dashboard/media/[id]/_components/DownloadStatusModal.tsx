@@ -106,6 +106,9 @@ export function DownloadStatusModal({
   // sorraa détaille chaque release : son parcours remplace la barre globale et la liste d'imports.
   const transfers = status.transfers ?? []
   const hasTransfers = transfers.length > 0
+  // Ce qui est arrivé depuis moins de dix heures, avec le temps mis à chaque étape.
+  const finished = status.finished ?? []
+  const hasFinished = finished.length > 0
   const hasImports = !hasTransfers && (status.imports?.length ?? 0) > 0
 
   // Calculate total size
@@ -157,6 +160,18 @@ export function DownloadStatusModal({
               </h4>
               <div className="bg-white/5 border border-white/5 rounded-xl p-4">
                 <TransferList transfers={transfers} origin />
+              </div>
+            </div>
+          )}
+
+          {hasFinished && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                <CheckCircle className="h-4 w-4" />
+                <span>Arrivé depuis peu ({finished.length})</span>
+              </h4>
+              <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+                <TransferList transfers={[]} finished={finished} origin />
               </div>
             </div>
           )}
@@ -246,7 +261,7 @@ export function DownloadStatusModal({
           {hasImports && <ImportProgressList imports={status.imports!} />}
 
           {/* No available or downloading seasons but status is partial */}
-          {!hasDownloadingSeasons && !hasAvailableSeasons && !hasImports && !hasTransfers && !status.isDownloading && (
+          {!hasDownloadingSeasons && !hasAvailableSeasons && !hasImports && !hasTransfers && !hasFinished && !status.isDownloading && (
             <div className="text-center py-8 text-gray-400 italic text-sm">
               Aucun détail de téléchargement n'est disponible pour l'instant.
             </div>
