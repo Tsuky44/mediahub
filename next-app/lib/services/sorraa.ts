@@ -167,6 +167,9 @@ export interface SorraaFoundRelease {
  */
 const REMOVAL_TIMEOUT_MS = 60_000
 
+/** Les pannes ou la connexion n'a pas abouti : sorraa n'a rien recu. */
+const NEVER_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT'])
+
 export class SorraaError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: string) {
     super(message)
@@ -200,6 +203,9 @@ export class SorraaService {
       })
     } catch (e) {
       if ((e as Error).name === 'TimeoutError') throw new SorraaError('sorraa met trop de temps à répondre', 503, 'timeout')
+      // Coupee en route : sorraa a pu recevoir l'ordre et l'executer.
+      const cause = (e as { cause?: { code?: string } }).cause?.code
+      if (method === 'DELETE' && !NEVER_SENT.has(cause ?? '')) throw new SorraaError(`la connexion à sorraa s'est coupée : ${(e as Error).message}`, 503, 'timeout')
       throw new SorraaError(`sorraa injoignable : ${(e as Error).message}`, 503, 'unreachable')
     }
     if (res.status === 204) return undefined as T

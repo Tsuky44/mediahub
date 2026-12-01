@@ -514,6 +514,8 @@ export class SonarrService {
       })
       return { success: true }
     } catch (e) {
+      // Deja partie : une premiere tentative, restee sans reponse, l'a supprimee.
+      if ((e as { response?: { status?: number } }).response?.status === 404) return { success: true }
       logger.error(`[Sonarr] Failed to delete series ${seriesId}:`, (e as Error).message)
       return { success: false, error: (e as Error).message }
     }
