@@ -192,7 +192,9 @@ async function readOnyx(asked: Array<{ mediaType: MediaType; tmdbId: number }>):
 }
 
 const ARRIVAL_EVENTS = ['MEDIA_AVAILABLE', 'SEASON_PARTIALLY_AVAILABLE', 'EPISODE_AVAILABLE']
-const REMOVAL_ACTIONS = ['MEDIA_DELETE', 'SORRAA_MEDIA_DELETED']
+// STORAGE_DELETE : le gestionnaire de stockage (d'Onyx ou de MediaHub). Ce qu'un administrateur a
+// supprime ne se retelecharge pas parce qu'une demande du titre a survecu.
+const REMOVAL_ACTIONS = ['MEDIA_DELETE', 'SORRAA_MEDIA_DELETED', 'STORAGE_DELETE']
 
 /**
  * Ce que MediaHub garde d'une arrivee passee, pour les demandes qu'on serait tente de renvoyer. Un
