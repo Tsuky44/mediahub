@@ -4,6 +4,7 @@ import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
 import {
   apiError,
+  arrivalOf,
   authenticate,
   availabilityOf,
   emitRequestStatus,
@@ -50,8 +51,9 @@ export async function GET(request: Request, context: Context) {
     : null
 
   const current = row.status < 4 ? availability ?? await availabilityOf(row) : null
+  const [transfer, arrived] = await Promise.all([transferOf(row, current), arrivalOf(row)])
   return NextResponse.json({
-    ...serializeRequest(row, { availability: current, transfer: await transferOf(row, current), withRequester: true }),
+    ...serializeRequest(row, { availability: current, transfer, arrived, withRequester: true }),
     availability: availability ? serializeAvailability(availability) : null,
   })
 }

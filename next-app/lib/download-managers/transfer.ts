@@ -147,6 +147,23 @@ export interface FinishedTransfer {
   recap: TransferRecap
 }
 
+/**
+ * Ce qui est arrive d'un titre depuis peu, resume pour une ligne de liste (`arrived` d'une demande
+ * servie). La fiche detaille chaque release dans `finished` ; la liste n'en garde que le compte,
+ * l'heure et le temps mis, pour que le recap ne s'efface pas de « Mes demandes » a l'arrivee.
+ */
+export interface ArrivalSummary {
+  /** Combien de releases sont arrivees depuis moins de FINISHED_FOR_MS. */
+  count: number
+  /** L'arrivee la plus recente. */
+  importedAt: string
+  /**
+   * Le temps mis : celui de la release quand il n'y en a qu'une. A plusieurs, de la premiere prise
+   * a la derniere arrivee ; telechargement et import, qui se chevauchent, ne sont plus separes.
+   */
+  recap: TransferRecap
+}
+
 /** Une release arrivee reste montree dix heures. */
 export const FINISHED_FOR_MS = 10 * 60 * 60 * 1000
 
@@ -390,6 +407,41 @@ export function finishedFromGrabs(grabs: SorraaGrab[], units: SorraaUnit[] = [],
     (a.season ?? 0) - (b.season ?? 0)
     || (a.episode ?? 0) - (b.episode ?? 0)
     || Date.parse(b.importedAt) - Date.parse(a.importedAt))
+}
+
+/**
+ * Les releases arrivees d'un titre (`finishedFromGrabs`) en un seul recap, pour une ligne de liste.
+ * Une seule release garde le sien, etape par etape. A plusieurs (les episodes d'une saison), les
+ * telechargements et les imports se chevauchent : le recap va de la premiere prise a la derniere
+ * arrivee, sans les separer, et l'attente court de la demande la plus ancienne a cette prise.
+ */
+export function summariseFinished(finished: FinishedTransfer[]): ArrivalSummary | null {
+  if (finished.length === 0) return null
+  if (finished.length === 1) {
+    return { count: 1, importedAt: finished[0].importedAt, recap: finished[0].recap }
+  }
+  let requested: number | null = null
+  let start = Infinity
+  let end = -Infinity
+  for (const item of finished) {
+    const importedAt = Date.parse(item.importedAt)
+    const asked = timeOf(item.requestedAt)
+    if (asked !== null && (requested === null || asked < requested)) requested = asked
+    start = Math.min(start, importedAt - item.recap.transferSeconds * 1000)
+    end = Math.max(end, importedAt)
+  }
+  const from = requested !== null && requested <= start ? requested : null
+  return {
+    count: finished.length,
+    importedAt: new Date(end).toISOString(),
+    recap: {
+      waitSeconds: from === null ? null : secondsBetween(from, start),
+      downloadSeconds: null,
+      importSeconds: null,
+      transferSeconds: secondsBetween(start, end),
+      totalSeconds: secondsBetween(from ?? start, end),
+    },
+  }
 }
 
 /** Vrai tant que la release est encore chez le client de telechargement. */

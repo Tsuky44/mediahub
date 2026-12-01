@@ -1,6 +1,6 @@
 import { getSorraaService, SorraaError, toSorraaKind, type SorraaAvailability, type SorraaGrab, type SorraaRequest, type SorraaRequestState, type SorraaUnit } from '@/lib/services/sorraa'
 import { cache, remember } from '@/lib/cache'
-import { dueForWatch, finishedFromGrabs, noteDownloaded, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type TransferSummary } from './transfer'
+import { dueForWatch, finishedFromGrabs, noteDownloaded, summariseFinished, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type ArrivalSummary, type FinishedTransfer, type TransferSummary } from './transfer'
 import { requestTimesFor } from './request-times'
 import type { DownloadStatus, ImportInfo } from '@/app/dashboard/media/[id]/download-status-actions'
 import type { MediaAvailability, MediaStatus } from '@/lib/services/media-status'
@@ -130,13 +130,7 @@ export class SorraaDownloadManager implements DownloadManager {
     const transfers = transfersFromGrabs(all, units)
     const imports = importsFromGrabs(all)
     const mediaTitle = title || availability.title || ''
-    // Ce qui est arrive depuis peu reste montre, avec le temps mis a chaque etape. La demande
-    // n'est cherchee en base que s'il y a quelque chose a raconter.
-    let finished = finishedFromGrabs(all, units, { downloadedAt })
-    if (finished.length > 0) {
-      const requestedAt = await requestTimesFor(tmdbId, mediaType).catch(() => undefined)
-      if (requestedAt) finished = finishedFromGrabs(all, units, { downloadedAt, requestedAt })
-    }
+    const finished = await finishedOf(all, units, tmdbId, mediaType)
 
     if (transfers.length === 0) {
       if (finished.length > 0) {
@@ -215,7 +209,28 @@ export class SorraaDownloadManager implements DownloadManager {
       return summaries
     })
   }
+
+  /**
+   * Ce qui est arrive d'un titre depuis moins de dix heures, resume pour une ligne de liste : les
+   * memes releases et le meme recap que `finished` de la fiche. Garde 30 secondes ; le webhook de
+   * sorraa l'oublie des qu'il annonce du neuf pour le titre (`arrivalCacheKey`).
+   */
+  async getArrivalSummary(tmdbId: number, mediaType: 'movie' | 'tv'): Promise<ArrivalSummary | null> {
+    const sorraa = await getSorraaService()
+    if (!sorraa) return null
+    return remember(arrivalCacheKey(mediaType, tmdbId), 30_000, async () => {
+      const availability = await sorraa.getAvailability(toSorraaKind(mediaType), tmdbId)
+      if (!availability.inLibrary || !availability.mediaId) return null
+      const all = await sorraa.listGrabs(availability.mediaId)
+      noteDownloaded(all, downloadedAt, Date.now())
+      const units = mediaType === 'tv' && all.some((g) => g.unitId) ? await unitsOf(sorraa, availability.mediaId) : []
+      return summariseFinished(await finishedOf(all, units, tmdbId, mediaType))
+    })
+  }
 }
+
+/** La cle sous laquelle le resume d'arrivee d'un titre est garde (`getArrivalSummary`). */
+export const arrivalCacheKey = (mediaType: 'movie' | 'tv', tmdbId: number | string) => `sorraa_arrival_${mediaType}_${tmdbId}`
 
 type Sorraa = NonNullable<Awaited<ReturnType<typeof getSorraaService>>>
 
@@ -249,6 +264,17 @@ function keepWatching(sorraa: Sorraa, grabs: SorraaGrab[], now: number = Date.no
       watchedAt.delete(grab.id)
     })
   }
+}
+
+/**
+ * Ce qui est arrive depuis peu, avec le temps mis a chaque etape : la fiche et la liste des
+ * demandes lisent le meme. La demande n'est cherchee en base que s'il y a quelque chose a raconter.
+ */
+async function finishedOf(all: SorraaGrab[], units: SorraaUnit[], tmdbId: number, mediaType: 'movie' | 'tv'): Promise<FinishedTransfer[]> {
+  const finished = finishedFromGrabs(all, units, { downloadedAt })
+  if (finished.length === 0) return finished
+  const requestedAt = await requestTimesFor(tmdbId, mediaType).catch(() => undefined)
+  return requestedAt ? finishedFromGrabs(all, units, { downloadedAt, requestedAt }) : finished
 }
 
 /** Les unites d'un titre changent rarement : dix minutes, pour ne pas les relire a chaque sondage. */
