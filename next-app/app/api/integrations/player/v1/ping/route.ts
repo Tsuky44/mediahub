@@ -57,6 +57,8 @@ export async function GET(request: Request) {
         interactiveSearch: canInteractiveSearch(ability),
         // Relancer un import echoue (POST /transfers/:id/import)
         retryImport: canRetryImport(ability),
+        // Retirer un titre (POST /library/removals) : la meme regle que la route
+        deleteMedia: ability.can('delete_media', 'Stats') || user.role === 'admin',
       },
     },
   })

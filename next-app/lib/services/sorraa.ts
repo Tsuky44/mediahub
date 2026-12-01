@@ -160,6 +160,13 @@ export interface SorraaFoundRelease {
   decision: { accepted: boolean; quality: string; formatScore: number; rejections: SorraaRejection[] }
 }
 
+/**
+ * Ce qu'un retrait laisse a sorraa : elle efface les fichiers avant de repondre, un par un, sur des
+ * disques qui se reveillent. Aux 15 s ordinaires, une serie d'une centaine d'episodes etait coupee au
+ * milieu : des fichiers partis, le titre toujours suivi. Moins que les 80 s d'Onyx.
+ */
+const REMOVAL_TIMEOUT_MS = 60_000
+
 export class SorraaError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: string) {
     super(message)
@@ -192,6 +199,7 @@ export class SorraaService {
         cache: 'no-store',
       })
     } catch (e) {
+      if ((e as Error).name === 'TimeoutError') throw new SorraaError('sorraa met trop de temps à répondre', 503, 'timeout')
       throw new SorraaError(`sorraa injoignable : ${(e as Error).message}`, 503, 'unreachable')
     }
     if (res.status === 204) return undefined as T
@@ -294,12 +302,12 @@ export class SorraaService {
    * Sans deleteFiles, les fichiers restent la ou ils sont : celui qui appelle les supprime.
    */
   async removeMedia(mediaId: number, opts: { deleteFiles?: boolean } = {}): Promise<void> {
-    await this.call('DELETE', `/media/${mediaId}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`)
+    await this.call('DELETE', `/media/${mediaId}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`, { timeoutMs: REMOVAL_TIMEOUT_MS })
   }
 
   /** La serie reste ; la saison n'est plus cherchee et quitte les demandes. */
   async removeSeason(mediaId: number, season: number, opts: { deleteFiles?: boolean } = {}): Promise<void> {
-    await this.call('DELETE', `/media/${mediaId}/seasons/${season}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`)
+    await this.call('DELETE', `/media/${mediaId}/seasons/${season}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`, { timeoutMs: REMOVAL_TIMEOUT_MS })
   }
 
   /** Ajoute le titre a la bibliotheque sans rien chercher : la recherche interactive choisira. */
