@@ -2,17 +2,18 @@
 
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { InputField, SectionHeader, TestButton, SECTION_WIDE, type TestResult } from '../SharedComponents'
+import { CheckboxField, InputField, SectionHeader, TestButton, SECTION_WIDE, type TestResult } from '../SharedComponents'
 import type { SettingsFormData } from '../types'
 import { testSorraaConnectionAction } from '../../actions'
 
 interface SorraaSectionProps {
   formData: SettingsFormData
-  updateField: (field: keyof SettingsFormData, value: string) => void
+  updateField: (field: keyof SettingsFormData, value: string | boolean) => void
+  readOnly?: boolean
 }
 
 /** Connexion à sorraa (adresse, clé API, test) : affichée quand sorraa est le gestionnaire choisi */
-export function SorraaSection({ formData, updateField }: SorraaSectionProps) {
+export function SorraaSection({ formData, updateField, readOnly }: SorraaSectionProps) {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<TestResult | null>(null)
 
@@ -48,6 +49,15 @@ export function SorraaSection({ formData, updateField }: SorraaSectionProps) {
         />
       </div>
       <TestButton onClick={handleTest} loading={loading} result={result} />
+      <div className="mt-6">
+        <CheckboxField
+          label="Rapprocher les demandes de la bibliothèque"
+          checked={formData.request_reconcile_enabled}
+          onChange={v => updateField('request_reconcile_enabled', v)}
+          description="Toutes les dix minutes : une demande arrivée dont le média a été supprimé (de sorraa et d'Onyx) est supprimée, une demande jamais arrivée que sorraa ne connaît pas lui est renvoyée. Rien ne se fait si sorraa ou Onyx ne répond pas."
+          readOnly={readOnly}
+        />
+      </div>
     </div>
   )
 }

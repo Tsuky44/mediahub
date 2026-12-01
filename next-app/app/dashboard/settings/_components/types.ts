@@ -55,6 +55,8 @@ export interface SettingsFormData {
     unraid_url: string
     unraid_api_key: string
     request_all_seasons_enabled: boolean
+    /** Rapprochement périodique des demandes avec sorraa et Onyx (lib/services/request-reconcile.ts) */
+    request_reconcile_enabled: boolean
     webhook_sonarr_secret?: string
     webhook_radarr_secret?: string
     webhook_sorraa_secret?: string

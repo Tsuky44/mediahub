@@ -58,7 +58,9 @@ export default async function SettingsPage() {
       }),
       db.select({ key: settings.key, value: settings.value }).from(settings),
     ])
-    const settingsMap = Object.fromEntries(settingsList.map((s) => [s.key, s.value]))
+    // La mémoire du rapprochement des demandes vit dans cette table sans être un réglage : elle
+    // pèse une ligne par demande et n'a rien à faire dans le formulaire.
+    const settingsMap = Object.fromEntries(settingsList.filter((s) => s.key !== 'request_reconcile_state').map((s) => [s.key, s.value]))
 
     return (
       <AbilityProvider user={user}>

@@ -1,7 +1,7 @@
 /**
  * Webhook sorraa : memes statuts et notifications que Radarr/Sonarr.
  * Evenements : grabbed, imported, upgraded, download_failed, import_failed,
- * request_changed, health_degraded, health_restored, test.
+ * request_changed, deleted, health_degraded, health_restored, test.
  * Authentification : signature HMAC-SHA256 (X-Sorraa-Signature), secret `webhook_sorraa_secret`.
  */
 import { NextRequest, NextResponse } from 'next/server'
@@ -17,6 +17,7 @@ import { arrivalCacheKey, mergeRequests, SorraaDownloadManager, stateToRequestSt
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
 import { logger } from '@/lib/logger'
 import { forget } from '@/lib/cache'
+import { logAction } from '@/lib/audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -109,6 +110,12 @@ export async function POST(req: NextRequest) {
       new SorraaDownloadManager().getArrivalSummary(media.tmdbId, mediaType).catch((e) => {
         logger.warn('[SorraaWebhook] Resume d’arrivee illisible:', (e as Error).message)
       })
+    }
+
+    // sorraa oublie tout d'un titre qu'on lui retire, et son /events avec : cette trace est la seule
+    // qui dise au rapprochement des demandes que quelqu'un l'a retire expres, et de ne pas le renvoyer.
+    if (event === 'deleted') {
+      await logAction(null, 'SORRAA_MEDIA_DELETED', 'Media', tmdbId, { mediaType, title: media.title, season, message: payload.message })
     }
 
     await syncRequestStatuses(payload, mediaType, tmdbId)

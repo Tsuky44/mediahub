@@ -21,6 +21,11 @@ export type AddRequestOutcome =
       externalId?: string
       /** Toutes les saisons de la serie, pour creer une ligne locale par saison. */
       allSeasons?: number[]
+      /**
+       * Deja demande : le gestionnaire n'a rien relance (sorraa, reponse 200). Un renvoi automatique
+       * ne doit pas le prendre pour un succes.
+       */
+      existing?: boolean
     }
   | { ok: false; status: number; error: string }
 

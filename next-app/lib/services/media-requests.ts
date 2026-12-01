@@ -145,13 +145,16 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
             if (mediaType === 'movie') {
                 if (externalId) {
                     existingRequest = await (prisma as any).mediaRequest.findFirst({
-                        where: { externalId: externalId }
+                        where: { externalId: externalId, mediaType: 'movie' }
                     })
                 }
-                
+
+                // Film seulement : TMDB numérote films et séries à part. Sans le type, demander le
+                // film 1396 remettait à jour la demande de la série 1396, et le film n'avait aucune
+                // ligne à lui. Les identifiants de Radarr et de Sonarr se recouvrent de même.
                 if (!existingRequest) {
                      existingRequest = await (prisma as any).mediaRequest.findFirst({
-                        where: { tmdbId: tmdbId.toString() }
+                        where: { tmdbId: tmdbId.toString(), mediaType: 'movie' }
                      })
                 }
             }

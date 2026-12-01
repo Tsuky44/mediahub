@@ -52,9 +52,42 @@ Vérification, sans base ni réseau : `npx tsx scripts/verify-transfers.ts`.
 | `imported`, `upgraded` | statuts des demandes (la notification de disponibilité reste faite par l'AvailabilityPoller) et `media.imported` vers Onyx avec `absolutePath` ; à défaut, `path` (relatif) est reconstruit avec le dossier racine de la version (`GET /media/{id}` et `/root-folders`) |
 | `download_failed`, `import_failed` | notification `MEDIA_FAILED` |
 | `request_changed` | statuts des demandes, y compris un recul |
+| `deleted` | trace d'audit `SORRAA_MEDIA_DELETED` : quelqu'un a retiré le titre exprès, le rapprochement ne le renverra pas. À cocher dans le webhook de sorraa : `/events` oublie tout d'un titre retiré |
 | `health_*`, `test` | journal seulement |
 
 Les statuts viennent de `requests[]` du payload ; chaque changement émet `request.status_changed` vers Onyx.
+
+## Rapprochement des demandes
+
+Toutes les dix minutes (première passe trois minutes après le démarrage, amorcé par `instrumentation.ts`), `lib/services/request-reconcile.ts` compare chaque demande à sorraa et à la bibliothèque d'Onyx. La décision est pure et à part (`request-reconcile-rules.ts`).
+
+| Demande | Condition | Effet |
+| --- | --- | --- |
+| arrivée (statut 4 ou 5) | `absent` explicite chez sorraa, ou saison (le film est la saison 0) `monitored: false`, rien de détenu et rien en route ; Onyx relié et affirmant qu'il ne l'a pas | supprimée, `request.deleted` vers Onyx |
+| jamais arrivée (2 ou 3) | `absent` explicite ; Onyx, s'il est relié, ne l'a pas ; aucun indice d'arrivée ou de retrait | renvoyée par `addRequest` au nom de son demandeur, sans la notification « demandé », sans nouvelle ligne |
+| présente dans sorraa ou Onyx | | passe à 5, ou à 4 si une partie seulement est là (Onyx ne sait dire que 4 pour une saison) ; jamais à reculons, sans la notification « disponible » |
+| suivie, en attente (1), refusée (6) | | laissée telle quelle |
+
+Radarr et Sonarr sont laissés de côté : `getArrAvailability` rend `unknown` pour un titre absent comme pour un service muet, une clé refusée ou un identifiant TVDB introuvable. L'absence ne s'y établit pas.
+
+Garde-fous :
+
+- **Une panne n'est jamais une absence.** Une réponse de sorraa ou d'Onyx en erreur, incomplète ou inattendue abandonne la passe entière (`parseManagerBatch`, `parseHoldings`). Onyx relié mais muet, ou trop ancien (`404` sur `/api/integrations/mediahub/holdings`) : rien ne se fait. Onyx non relié : rien ne se supprime.
+- **Confirmation** : la même observation sur trois passes et trente minutes au moins (la quatrième passe, en régime normal). Elle repart de zéro si elle change, ou après deux heures sans passe.
+- **Plafond** : une passe où plus de dix demandes, ou plus d'un cinquième des demandes arrivées (trois au minimum), semblent parties ne supprime rien, l'écrit dans l'audit (`REQUEST_RECONCILE_BLOCKED`, avec la liste) et remet les confirmations à zéro. Si sorraa ne connaît aucun des titres demandés (cinq ou plus), la passe ne fait rien du tout.
+- **Preuve d'arrivée.** Le statut d'une série est posé pour le titre entier par la liste des demandes et par `MediaSyncService` : une saison jamais venue peut être à 4 ou 5. Une saison retirée d'une série encore connue ne se supprime donc que si le rapprochement l'a vue détenue (il le retient à chaque passe). Un titre entièrement absent s'en passe.
+- **Indices qui arrêtent un renvoi** : `is_on_emby`, `emby_item_id`, notification de disponibilité, lecture, retrait (`MEDIA_DELETE`, `SORRAA_MEDIA_DELETED`) postérieurs à la demande, détention vue à une passe passée, autre demande du même titre arrivée. Ils valent aussi pour le statut 2 : `request_changed` fait redescendre une demande dont le fichier a disparu. `processed_at` n'en est pas un (il date l'approbation).
+- **Renvois** : deux titres par passe, quatre essais par demande (attentes d'une, six puis vingt-quatre heures), comptés avant l'appel. Un refus (4xx), un « déjà demandé » (200) ou un succès ferme la demande : jamais deux fois. Une série part entière, un appel par demandeur, après vérification chez TMDB que toutes ses saisons existent : sorraa ajoute la série, suivie en entier, avant de refuser une saison qu'il ne connaît pas.
+- **Titres non identifiés.** Un fichier sans identifiant TMDB dans Onyx dont le nom ressemble suspend toute décision sur la demande.
+- **Trace** : `REQUEST_AUTO_DELETE`, `REQUEST_AUTO_RESEND` et `REQUEST_AUTO_AVAILABLE` portent la ligne entière (`details.request` ou `requests`), de quoi la recréer. La suppression n'a pas lieu si la trace n'a pas pu s'écrire.
+
+| Clé (table `settings`, ou variable d'environnement en majuscules) | Valeur |
+| --- | --- |
+| `request_reconcile_enabled` | `false` coupe tout ; absente, le rapprochement tourne (case de l'onglet Automatisation, section sorraa) |
+| `request_reconcile_max_deletions` | plafond de suppressions par passe, qui remplace les deux limites par défaut ; `0` ne supprime jamais. Pour écouler un arriéré vérifié, le relever puis l'effacer |
+| `request_reconcile_state` | mémoire interne (confirmations, essais, preuves d'arrivée). Illisible, elle arrête le rapprochement au lieu d'être écrasée ; l'effacer fait tout reconfirmer, et oublie ce qui a déjà été renvoyé |
+
+Vérification, sans base ni réseau : `npx tsx scripts/verify-request-reconcile.ts`.
 
 ## Limites (volontaires)
 

@@ -10,7 +10,7 @@ import { SettingsFormData } from './types'
 
 interface Props {
     formData: SettingsFormData
-    updateField: (field: keyof SettingsFormData, value: string) => void
+    updateField: (field: keyof SettingsFormData, value: string | boolean) => void
     readOnly?: boolean
 }
 
@@ -94,7 +94,7 @@ export const AutomationSettings = ({ formData, updateField, readOnly }: Props) =
             />
             )}
 
-            {showSorraa && <SorraaSection formData={formData} updateField={updateField} />}
+            {showSorraa && <SorraaSection formData={formData} updateField={updateField} readOnly={readOnly} />}
 
             {/* Section Webhooks Entrants sécurisés */}
             <div className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 sm:p-6 shadow-xl ${SECTION_WIDE}`}>
