@@ -15,6 +15,8 @@ import {
   transferOf,
 } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
+import { requestedKey, withRequested } from '@/lib/integrations/requested-availability'
+import { requestedFor } from '@/lib/integrations/requested-titles'
 import { getMediaAvailability } from '@/lib/services/media-status'
 import { logAction } from '@/lib/audit'
 
@@ -51,10 +53,16 @@ export async function GET(request: Request, context: Context) {
     : null
 
   const current = row.status < 4 ? availability ?? await availabilityOf(row) : null
-  const [transfer, arrived] = await Promise.all([transferOf(row, current), arrivalOf(row)])
+  const [transfer, arrived, requested] = await Promise.all([
+    transferOf(row, current),
+    arrivalOf(row),
+    availability ? requestedFor(request, [{ tmdbId }]) : null,
+  ])
   return NextResponse.json({
     ...serializeRequest(row, { availability: current, transfer, arrived, withRequester: true }),
-    availability: availability ? serializeAvailability(availability) : null,
+    availability: availability
+      ? serializeAvailability(withRequested(availability, requested?.get(requestedKey(mediaType, tmdbId))))
+      : null,
   })
 }
 
