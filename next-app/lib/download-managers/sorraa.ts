@@ -1,6 +1,7 @@
 import { getSorraaService, SorraaError, toSorraaKind, type SorraaAvailability, type SorraaGrab, type SorraaRequest, type SorraaRequestState, type SorraaUnit } from '@/lib/services/sorraa'
 import { cache, remember } from '@/lib/cache'
-import { dueForWatch, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type TransferSummary } from './transfer'
+import { dueForWatch, finishedFromGrabs, noteDownloaded, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type TransferSummary } from './transfer'
+import { requestTimesFor } from './request-times'
 import type { DownloadStatus, ImportInfo } from '@/app/dashboard/media/[id]/download-status-actions'
 import type { MediaAvailability, MediaStatus } from '@/lib/services/media-status'
 import type { AddRequestInput, AddRequestOutcome, DownloadManager } from './types'
@@ -122,14 +123,35 @@ export class SorraaDownloadManager implements DownloadManager {
 
     const all = availability.mediaId ? await sorraa.listGrabs(availability.mediaId).catch(() => []) : []
     keepWatching(sorraa, all)
+    noteDownloaded(all, downloadedAt, Date.now())
     const units = availability.mediaId && mediaType === 'tv' && all.some((g) => g.unitId)
       ? await unitsOf(sorraa, availability.mediaId)
       : []
     const transfers = transfersFromGrabs(all, units)
     const imports = importsFromGrabs(all)
     const mediaTitle = title || availability.title || ''
+    // Ce qui est arrive depuis peu reste montre, avec le temps mis a chaque etape. La demande
+    // n'est cherchee en base que s'il y a quelque chose a raconter.
+    let finished = finishedFromGrabs(all, units, { downloadedAt })
+    if (finished.length > 0) {
+      const requestedAt = await requestTimesFor(tmdbId, mediaType).catch(() => undefined)
+      if (requestedAt) finished = finishedFromGrabs(all, units, { downloadedAt, requestedAt })
+    }
 
     if (transfers.length === 0) {
+      if (finished.length > 0) {
+        return {
+          isDownloading: false,
+          progress: 100,
+          timeleft: '',
+          status: 'Downloaded',
+          title: mediaTitle,
+          releaseTitle: finished[0].releaseName,
+          size: '',
+          sizeLeft: '',
+          finished,
+        }
+      }
       // sorraa dit qu'un telechargement est en route mais ses grabs n'ont pas pu etre lus.
       if (availability.progress === undefined) return null
       return {
@@ -166,6 +188,7 @@ export class SorraaDownloadManager implements DownloadManager {
       speed: speed ? `${formatBytes(speed)}/s` : undefined,
       ...(imports.length > 0 ? { imports } : {}),
       transfers,
+      ...(finished.length > 0 ? { finished } : {}),
     }
   }
 
@@ -179,6 +202,7 @@ export class SorraaDownloadManager implements DownloadManager {
     return remember('sorraa_transfer_summaries', 3000, async () => {
       const queue = await sorraa.listQueueGrabs()
       keepWatching(sorraa, queue)
+      noteDownloaded(queue, downloadedAt, Date.now())
       const byMedia = new Map<number, SorraaGrab[]>()
       for (const grab of queue) {
         byMedia.set(grab.mediaId, [...(byMedia.get(grab.mediaId) ?? []), grab])
@@ -197,6 +221,13 @@ type Sorraa = NonNullable<Awaited<ReturnType<typeof getSorraaService>>>
 
 /** Quand chaque telechargement a ete confie pour la derniere fois au suivi rapproche de sorraa. */
 const watchedAt = new Map<number, number>()
+
+/**
+ * Quand chaque telechargement s'est termine, note au passage (`noteDownloaded`). En memoire : un
+ * redemarrage de MediaHub l'oublie, et le recap d'une release arrivee ne dit alors plus que le
+ * temps du telechargement et de l'import ensemble.
+ */
+const downloadedAt = new Map<number, number>()
 
 /**
  * Tant que quelqu'un regarde (la fiche de MediaHub, Onyx, une liste de demandes), sorraa suit de
@@ -261,6 +292,9 @@ function formatDuration(seconds: number): string {
 }
 
 function formatBytes(bytes: number): string {
+  // Zero octet : le logarithme n'existe pas, et la carte d'un import qui n'avait encore rien
+  // copie affichait « NaN undefined ».
+  if (!(bytes > 0)) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
   return `${parseFloat((bytes / Math.pow(1024, i)).toFixed(2))} ${units[i]}`

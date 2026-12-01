@@ -114,7 +114,9 @@ export async function POST(req: NextRequest) {
           logger.warn('[SorraaWebhook] Chemin absolu introuvable, chemin relatif transmis:', e)
         }
       }
-      notifyOnyx('media.imported', { tmdbId: media.tmdbId, mediaType, paths: importedPath ? [importedPath] : [] })
+      // `settled` : sorraa ne signale un import qu'une fois le fichier place et verifie. Onyx peut
+      // le regarder tout de suite, sans le delai qu'il laisse a Radarr et Sonarr pour finir.
+      notifyOnyx('media.imported', { tmdbId: media.tmdbId, mediaType, paths: importedPath ? [importedPath] : [], settled: true })
       // MEDIA_AVAILABLE : laisse a l'AvailabilityPoller (dedup, saisons groupees, verification Emby)
       return NextResponse.json({ success: true })
     }

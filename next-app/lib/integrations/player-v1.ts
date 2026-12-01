@@ -87,6 +87,11 @@ export function canInteractiveSearch(ability: ReturnType<typeof defineAbilityFor
     || ability.can('manage', 'Downloads')
 }
 
+/** Relancer un import echoue touche au gestionnaire de telechargement : a qui le gere. */
+export function canRetryImport(ability: ReturnType<typeof defineAbilityFor>): boolean {
+  return ability.can('manage', 'Downloads') || ability.can('manage', 'Media')
+}
+
 export function parseId(raw: string): number | null {
   const id = Number.parseInt(raw, 10)
   return Number.isInteger(id) && id > 0 ? id : null
