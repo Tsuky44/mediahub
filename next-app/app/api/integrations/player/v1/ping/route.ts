@@ -20,6 +20,9 @@ const FEATURES = [
   'request-delete',
   'interactive-search',
   'import-retry',
+  // POST /library/removals, et /library/removals/requests qui garde le suivi du gestionnaire
+  'library-removals',
+  'removal-keep-tracking',
   'webhook-events',
 ]
 
