@@ -30,8 +30,12 @@ assert.match(route('requests/route.ts'), /forgetMedia\(\{ \.\.\.removal, deleteF
 assert.match(route('route.ts'), /forgetMedia\(\{ \.\.\.removal, deleteFiles: true \}\)/)
 for (const path of ['route.ts', 'requests/route.ts']) assert.match(route(path), /cannot\('delete_media', 'Stats'\)/)
 
+// Le refus du gestionnaire garde son explication derriere un proxy, qui remplace le corps d'un 502.
+assert.match(route('route.ts'), /apiError\(424, e\.message, e\.timedOut \? 'manager_timeout' : 'manager_failed'\)/)
+
 // Onyx ne propose la case que si le ping l'annonce.
 const ping = JSON.parse(readFileSync(join(__dirname, '../../docs/player-integration/v1/examples/ping.json'), 'utf8'))
 assert.ok(ping.features.includes('library-removals') && ping.features.includes('removal-keep-tracking'))
+assert.equal(typeof ping.user.can.deleteMedia, 'boolean')
 
 console.log('verify-library-removal : OK')

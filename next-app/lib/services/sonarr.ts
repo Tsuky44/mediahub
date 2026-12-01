@@ -274,11 +274,15 @@ export class SonarrService {
     }, { memoryTtl: CACHE_TTL.API_STATIC, tags: ['sonarr-static'] })
   }
 
+  /** Toutes les series, ou l'erreur : pour qui ne peut pas confondre « aucune » et « pas de reponse ». */
+  async getSeriesOrThrow() {
+    const response = await this.getClient().get('/series')
+    return response.data as SonarrSeries[]
+  }
+
   async getSeries() {
-    const client = this.getClient()
     try {
-      const response = await client.get('/series')
-      return response.data as SonarrSeries[]
+      return await this.getSeriesOrThrow()
     } catch (e) {
       logger.error('[Sonarr] Failed to fetch series:', (e as Error).message)
       return []
