@@ -1,5 +1,6 @@
 import { getDownloadManager } from '@/lib/download-managers'
 import { getTmdbService } from '@/lib/services/tmdb'
+import { usablePosterPath } from '@/lib/services/poster-filler'
 import { prisma } from '@/lib/prisma'
 import { forget } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
@@ -54,7 +55,9 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
     let notifOverview: string | undefined
     let notifYear: string | undefined
     let notifGenres: string | undefined
-    let notifPosterPath: string | undefined = posterPath
+    // Enregistree aussi dans la demande : l'interface web n'envoie pas d'affiche, celle de TMDB
+    // ne servait qu'a la notification et la carte restait vide dans Onyx.
+    let notifPosterPath: string | undefined = usablePosterPath(posterPath) ?? undefined
 
     try {
         const tmdbServiceForNotif = await getTmdbService()
@@ -205,7 +208,7 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
                             requesterName: user.name || dbUser?.name,
                             requesterEmail: user.email,
                             metadata: JSON.stringify({
-                                posterPath: posterPath,
+                                posterPath: notifPosterPath,
                                 seasons: [seasonNum]
                             }),
                             requestedAt: new Date()
@@ -227,7 +230,7 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
                         requesterName: user.name || dbUser?.name,
                         requesterEmail: user.email,
                         metadata: JSON.stringify({
-                            posterPath: posterPath,
+                            posterPath: notifPosterPath,
                             seasons: seasons.length > 0 ? seasons.sort((a, b) => a - b) : undefined
                         }),
                         requestedAt: new Date()

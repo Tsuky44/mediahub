@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { and, desc, eq, inArray, lt } from 'drizzle-orm'
 import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
-import { apiError, arrivalOf, authenticate, availabilityOf, parseMediaType, serializeRequest, transferOf } from '@/lib/integrations/player-v1'
+import { apiError, arrivalOf, authenticate, availabilityOf, parseMediaType, requestPoster, serializeRequest, transferOf } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { createMediaRequest, type CreateMediaRequestBody } from '@/lib/services/media-requests'
 
@@ -44,6 +44,9 @@ export async function GET(request: Request) {
     .limit(limit + 1)
 
   const page = rows.slice(0, limit)
+  // Les affiches manquantes partent avant les disponibilites : celles qui arrivent pendant leur
+  // lecture sont deja dans cette reponse, sans qu'elle attende les autres.
+  page.forEach(requestPoster)
   const requests = await Promise.all(page.map(async (row) => {
     const availability = row.status < 4 ? await availabilityOf(row) : null
     const [transfer, arrived] = await Promise.all([transferOf(row, availability), arrivalOf(row)])
