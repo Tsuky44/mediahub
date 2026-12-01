@@ -86,7 +86,7 @@ export function isOnyxAdmin(user: Pick<OnyxUser, 'is_owner' | 'permissions'>) {
 export class OnyxDirectory {
   constructor(readonly baseUrl: string, private readonly apiKey: string) {}
 
-  private async request<T>(method: 'GET' | 'PUT', path: string, body?: unknown, playerId?: string): Promise<T> {
+  private async request<T>(method: 'GET' | 'PUT' | 'POST', path: string, body?: unknown, playerId?: string): Promise<T> {
     let res: Response
     try {
       res = await fetch(`${this.baseUrl}${BASE}${path}`, {
@@ -136,6 +136,15 @@ export class OnyxDirectory {
   /** Totaux de la bibliothèque (accueil) */
   counts() {
     return this.request<OnyxLibraryCounts>('GET', '/counts')
+  }
+
+  /**
+   * Ce que la bibliothèque détient des titres nommés, tout ou rien (500 au plus). Corps brut :
+   * `parseHoldings` (request-reconcile-rules.ts) le vérifie en entier, une suppression en dépend.
+   * Un Onyx plus ancien répond 404.
+   */
+  holdings(asked: { movies: number[]; shows: number[] }): Promise<unknown> {
+    return this.request<unknown>('POST', '/holdings', asked)
   }
 
   /** Films et séries d'Onyx rangés par titre, avec la progression du compte Onyx `playerId` */

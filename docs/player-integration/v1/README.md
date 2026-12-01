@@ -215,7 +215,7 @@ Onyx répond `2xx`. MediaHub réessaie 3 fois (0,5 s puis 1 s) sur erreur résea
 | `webhook.test` | `POST /webhook/test` | `{ "message": "..." }` |
 | `request.created` | demande créée via l'API | `{ request, requesterId }` (`event_request_created.json`) |
 | `request.status_changed` | import Radarr/Sonarr, approbation, refus | `{ request, previousStatus, requesterId }` (`event_request_status_changed.json`) |
-| `request.deleted` | suppression via l'API | `{ request, requesterId }` |
+| `request.deleted` | suppression via l'API, ou demande arrivée dont le média a été supprimé (rapprochement, `docs/sorraa-integration.md`) | `{ request, requesterId }` |
 | `media.imported` | import fini par Radarr, Sonarr ou sorraa | `{ tmdbId, mediaType, seasons?, paths, settled? }` (`event_media_imported.json`). `settled: true` (sorraa) : le fichier est en place et entier, Onyx peut le regarder tout de suite au lieu d'attendre la fin d'un déplacement |
 
 `paths` sont les chemins vus par Radarr/Sonarr (peut être vide si l'évènement

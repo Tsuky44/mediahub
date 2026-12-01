@@ -57,6 +57,7 @@ export class SorraaDownloadManager implements DownloadManager {
         data: request,
         externalId: `sorraa:${request.id}`,
         allSeasons: request.seasons?.map((s) => s.number),
+        existing,
       }
     } catch (e) {
       if (e instanceof SorraaError) {
