@@ -85,6 +85,7 @@ Objet `request` (listes, détail, création, évènements) :
 | `requestedAt`, `updatedAt` | ISO 8601 | |
 | `progress` | nombre ou null | 0 à 100, ce qui est arrivé de ce qui se télécharge pour le titre (sorraa) ; `null` sinon |
 | `transfer` | objet ou null | `{ step, state, progress, count }` : l'étape en cours du titre (`download` ou `import`), son état, son avancement de 0 à 100 et le nombre de releases en route (sorraa, `requests_list_downloading.json`) ; `null` hors sorraa, quand rien n'est en route, et dans les évènements |
+| `arrived` | objet ou null | `{ count, importedAt, recap }` : ce qui vient d'arriver du titre d'une demande disponible (sorraa, `requests_list_arrived.json`), le nombre de releases, l'heure de la dernière arrivée et le temps mis (`recap`, voir « Suivi d'une release »). Présent dix heures après que la demande est passée disponible ; `null` ensuite, hors sorraa, et dans les évènements |
 | `awaitingRelease` | booléen | le titre n'est pas encore sorti |
 | `waiting` | objet ou null | `{ message, releaseDate }`: pourquoi rien ne se télécharge encore, en français, prêt à afficher |
 | `note` | texte ou null | motif du refus |
@@ -143,6 +144,13 @@ sorraa garde l'heure de fin d'un téléchargement mais ne la rend pas : MediaHub
 la note au passage, tant que la release attend ou subit son import, et la
 garde en mémoire. Si personne ne regardait à ce moment-là, ou après un
 redémarrage de MediaHub, `downloadedAt` vaut `null`.
+
+`arrived` d'une demande résume ces mêmes releases pour une ligne de liste. Une
+seule release garde son `recap` tel quel. À plusieurs (les épisodes d'une
+saison), les téléchargements et les imports se chevauchent : `recap` va de la
+première prise à la dernière arrivée (`transferSeconds`), `downloadSeconds` et
+`importSeconds` valent `null`, et `waitSeconds` court de la demande la plus
+ancienne à cette première prise.
 
 ### Modération
 

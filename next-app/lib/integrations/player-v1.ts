@@ -8,7 +8,7 @@ import { getMediaAvailability, toPlayerStatus, type MediaAvailability } from '@/
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { getManagerKind } from '@/lib/download-managers'
 import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
-import type { TransferSummary } from '@/lib/download-managers/transfer'
+import { FINISHED_FOR_MS, type ArrivalSummary, type TransferSummary } from '@/lib/download-managers/transfer'
 
 /** Statuts numeriques de media_requests ; 6 (refusee) est propre a l'API v1. */
 export const REQUEST_DECLINED = 6
@@ -137,8 +137,13 @@ export interface SerializeOptions {
   availability?: MediaAvailability | null
   /** Le suivi resume du titre (`transferOf`) ; absent : `transfer` vaut null. */
   transfer?: TransferSummary | null
+  /** Ce qui vient d'arriver du titre (`arrivalOf`) ; absent : `arrived` vaut null. */
+  arrived?: ArrivalSummary | null
   withRequester?: boolean
 }
+
+/** Statut d'une demande servie en entier (media_requests.status). */
+const REQUEST_AVAILABLE = 5
 
 /**
  * Ou en est le titre d'une demande sur le parcours demande, telechargement, import, disponible :
@@ -155,6 +160,31 @@ export async function transferOf(row: RequestRow, availability: MediaAvailabilit
     if ((await getManagerKind(row.mediaType)) !== 'sorraa') return null
     const summaries = await Promise.race([new SorraaDownloadManager().getTransferSummaries(), timeout])
     return summaries?.get(mediaId) ?? null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Ce qui vient d'arriver du titre d'une demande servie : combien de releases, quand, et le temps
+ * mis (le recap de la fiche, `finished` de GET /progress/:tmdbId). Sans lui, la carte de « Mes
+ * demandes » perdait son parcours et ses durees a l'instant ou le titre arrivait.
+ *
+ * null hors sorraa, pour une demande encore en route, et pour une demande servie depuis plus de
+ * dix heures : passe ce delai sorraa n'est plus interroge, la liste ne lui coute rien de plus.
+ */
+export async function arrivalOf(row: RequestRow, now: number = Date.now()): Promise<ArrivalSummary | null> {
+  if (row.status !== REQUEST_AVAILABLE || (row.mediaType !== 'movie' && row.mediaType !== 'tv')) return null
+  if (now - row.updatedAt.getTime() > FINISHED_FOR_MS) return null
+  const tmdbId = Number.parseInt(row.tmdbId, 10)
+  if (!Number.isInteger(tmdbId)) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 1500) })
+  try {
+    if ((await getManagerKind(row.mediaType)) !== 'sorraa') return null
+    return await Promise.race([new SorraaDownloadManager().getArrivalSummary(tmdbId, row.mediaType), timeout])
   } catch {
     return null
   } finally {
@@ -189,6 +219,8 @@ export function serializeRequest(row: RequestRow, options: SerializeOptions = {}
     progress: row.status >= 4 ? null : progressOf(options),
     // Etape en cours (download ou import), son etat et son avancement (sorraa) ; null sinon
     transfer: row.status >= 4 ? null : options.transfer ?? null,
+    // Ce qui vient d'arriver (sorraa) : compte, heure et temps mis, dix heures durant ; null sinon
+    arrived: row.status === REQUEST_AVAILABLE ? options.arrived ?? null : null,
     awaitingRelease: waiting !== null && waiting.nextAttemptAt === undefined,
     waiting,
     note: row.status === REQUEST_DECLINED ? row.notes : null,

@@ -13,7 +13,7 @@ import { NOTIFICATION_EVENTS } from '@/lib/notifications-v2/types'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { emitRequestStatus } from '@/lib/integrations/player-v1'
 import { verifySorraaDelivery } from '@/lib/webhooks/verify-sorraa'
-import { mergeRequests, stateToRequestStatus } from '@/lib/download-managers/sorraa'
+import { arrivalCacheKey, mergeRequests, SorraaDownloadManager, stateToRequestStatus } from '@/lib/download-managers/sorraa'
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
 import { logger } from '@/lib/logger'
 import { forget } from '@/lib/cache'
@@ -101,6 +101,15 @@ export async function POST(req: NextRequest) {
     // (getMediaAvailability) est perime. Sans cela Onyx, prevenu juste apres, relisait encore
     // « en cours » pour un film deja importe.
     forget(`media_availability_${mediaType}_${tmdbId}`)
+    // De meme pour le resume de ce qui est arrive, que la liste des demandes garde 30 s : relu
+    // tout de suite, sans etre attendu, il est pret quand Onyx, prevenu du nouveau statut, relit
+    // ses demandes.
+    forget(arrivalCacheKey(mediaType, tmdbId))
+    if (event === 'imported' || event === 'upgraded' || event === 'request_changed') {
+      new SorraaDownloadManager().getArrivalSummary(media.tmdbId, mediaType).catch((e) => {
+        logger.warn('[SorraaWebhook] Resume d’arrivee illisible:', (e as Error).message)
+      })
+    }
 
     await syncRequestStatuses(payload, mediaType, tmdbId)
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { and, desc, eq, inArray, lt } from 'drizzle-orm'
 import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
-import { apiError, authenticate, availabilityOf, parseMediaType, serializeRequest, transferOf } from '@/lib/integrations/player-v1'
+import { apiError, arrivalOf, authenticate, availabilityOf, parseMediaType, serializeRequest, transferOf } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { createMediaRequest, type CreateMediaRequestBody } from '@/lib/services/media-requests'
 
@@ -46,7 +46,8 @@ export async function GET(request: Request) {
   const page = rows.slice(0, limit)
   const requests = await Promise.all(page.map(async (row) => {
     const availability = row.status < 4 ? await availabilityOf(row) : null
-    return serializeRequest(row, { availability, transfer: await transferOf(row, availability), withRequester: scope === 'all' })
+    const [transfer, arrived] = await Promise.all([transferOf(row, availability), arrivalOf(row)])
+    return serializeRequest(row, { availability, transfer, arrived, withRequester: scope === 'all' })
   }))
 
   return NextResponse.json({

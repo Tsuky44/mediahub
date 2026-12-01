@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SorraaGrab } from '@/lib/services/sorraa'
-import { dueForWatch, finishedFromGrabs, MAX_WATCHED, noteDownloaded, stageOfGrab, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
+import { dueForWatch, finishedFromGrabs, MAX_WATCHED, noteDownloaded, stageOfGrab, summariseFinished, summariseTransfers, transferFromGrab, transfersFromGrabs } from '@/lib/download-managers/transfer'
 import { describeRecap, describeTransfer, formatSpan, unitLabel } from '@/lib/download-managers/transfer-text'
 
 const NOW = Date.parse('2026-11-30T20:15:00Z')
@@ -73,6 +73,7 @@ assert.equal(describeTransfer(importing, NOW).note, 'Copie de Show - S01E01.mkv 
 
 // --- l'exemple du contrat est ce que le code produit ----------------------------------------
 const example = JSON.parse(readFileSync(join(__dirname, '../../docs/player-integration/v1/examples/progress.json'), 'utf8'))
+const arrivedExample = JSON.parse(readFileSync(join(__dirname, '../../docs/player-integration/v1/examples/requests_list_arrived.json'), 'utf8'))
 assert.deepEqual(example.transfers, [importing, downloading])
 
 // --- ce qui attend, bloque ou echoue --------------------------------------------------------
@@ -195,5 +196,27 @@ assert.equal(finishedFromGrabs([imported], episodeUnits, { now: NOW + 11 * 3600_
 assert.equal(finishedFromGrabs([grab({ id: 950, unitId: 8, status: 'downloading' }), imported], episodeUnits, { now: NOW }).length, 0)
 // Ce qui est encore en route n'y figure jamais.
 assert.equal(finishedFromGrabs([done], episodeUnits, { now: NOW }).length, 0)
+
+// --- ce qui vient d'arriver, resume pour une ligne de la liste des demandes ------------------
+assert.equal(summariseFinished([]), null)
+// Une seule release garde son recap, etape par etape : la liste dit les memes durees que la fiche.
+assert.deepEqual(summariseFinished([arrived]), { count: 1, importedAt: '2026-11-30T20:06:46.000Z', recap: arrived.recap })
+assert.deepEqual(arrivedExample.requests[0].arrived, summariseFinished([arrived]))
+// Deux episodes : de la premiere prise (20:05:00) a la derniere arrivee (20:10:00), sans separer
+// des telechargements et des imports qui se chevauchent. L'attente part de la demande.
+const second = {
+  ...arrived, id: 812, episode: 4, requestedAt: '2026-11-30T20:04:48.000Z', grabbedAt: '2026-11-30T20:05:30.000Z',
+  importedAt: '2026-11-30T20:10:00.000Z',
+  recap: { waitSeconds: 42, downloadSeconds: 200, importSeconds: 70, transferSeconds: 270, totalSeconds: 312 },
+}
+assert.deepEqual(summariseFinished([arrived, second]), {
+  count: 2,
+  importedAt: '2026-11-30T20:10:00.000Z',
+  recap: { waitSeconds: 12, downloadSeconds: null, importSeconds: null, transferSeconds: 300, totalSeconds: 312 },
+})
+// Sans demande connue, le total part de la premiere prise.
+assert.deepEqual(summariseFinished([unseen, { ...second, requestedAt: null }])?.recap, {
+  waitSeconds: null, downloadSeconds: null, importSeconds: null, transferSeconds: 300, totalSeconds: 300,
+})
 
 console.log('verify-transfers : OK')
