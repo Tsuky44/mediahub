@@ -10,6 +10,7 @@ import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { getManagerKind } from '@/lib/download-managers'
 import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
 import { FINISHED_FOR_MS, type ArrivalSummary, type TransferSummary } from '@/lib/download-managers/transfer'
+import { requestWaitingMessage, type RequestedAvailability } from '@/lib/integrations/requested-availability'
 
 /** Statuts numeriques de media_requests ; 6 (refusee) est propre a l'API v1. */
 export const REQUEST_DECLINED = 6
@@ -206,9 +207,22 @@ function progressOf(options: SerializeOptions): number | null {
   return share === undefined ? null : Math.round(share * 1000) / 10
 }
 
+/**
+ * La raison d'attente d'une ligne : une demande que le gestionnaire ne suit pas le dit, sauf quand
+ * quelque chose est en route pour le titre (une autre saison) ; sinon la raison du gestionnaire.
+ *
+ * `nextAttemptAt` est pose meme vide : absent, il voudrait dire « attend sa sortie ».
+ */
+function requestWaiting(row: RequestRow, seasons: number[], options: SerializeOptions): WaitingInfo | null {
+  if (row.status >= 4) return null
+  const availability = options.availability ?? null
+  const message = options.transfer ? null : requestWaitingMessage({ status: row.status, mediaType: row.mediaType, seasons }, availability)
+  return message ? { message, releaseDate: null, nextAttemptAt: null } : waitingFrom(availability)
+}
+
 export function serializeRequest(row: RequestRow, options: SerializeOptions = {}) {
   const meta = parseMetadata(row)
-  const waiting = row.status >= 4 ? null : waitingFrom(options.availability ?? null)
+  const waiting = requestWaiting(row, meta.seasons ?? [], options)
   return {
     id: row.id,
     mediaType: row.mediaType,
@@ -249,18 +263,22 @@ export async function availabilityOf(row: RequestRow): Promise<MediaAvailability
   }
 }
 
-export function serializeAvailability(availability: MediaAvailability) {
+/** La disponibilite d'un titre, completee au besoin par ce qui en est demande (`withRequested`). */
+export function serializeAvailability(availability: RequestedAvailability) {
   return {
     status: toPlayerStatus(availability.status),
     available: availability.available,
     awaitingRelease: availability.status === 'unreleased' && !availability.waiting,
     waiting: waitingFrom(availability),
     expectedReleaseDate: availability.releaseDate ?? null,
+    // D'ou vient « en attente » quand le gestionnaire ne suit pas le titre ; null quand il le suit
+    requestState: availability.requestState ?? null,
     seasons: (availability.seasons ?? []).map((season) => ({
       seasonNumber: season.seasonNumber,
       status: toPlayerStatus(season.status),
       available: season.available,
       totalEpisodes: season.totalEpisodes ?? null,
+      requestState: season.requestState ?? null,
     })),
   }
 }

@@ -16,6 +16,7 @@ Chaque appel porte :
 | `Authorization` | `Bearer <clé d'intégration>` (Réglages, Médias, Onyx ; à défaut variable `PLAYER_INTEGRATION_API_KEY`) |
 | `X-Player-Username` | nom ou e-mail du compte MediaHub de l'utilisateur d'Onyx |
 | `X-Player-Id` | id stable du compte Onyx (`user.id`), de préférence au nom : le compte MediaHub lié (`users.onyx_user_id`) est retrouvé par cet id |
+| `X-Player-Features` | ce que le lecteur sait lire, séparé par des virgules. `request-state` : il distingue un `pending` venu d'une demande seule (voir `requestState`). Sans lui, la disponibilité reste celle du gestionnaire, comme avant ce champ : un Onyx plus ancien ne perd pas « Lire » d'un titre de sa bibliothèque |
 
 Sans clé valide : `401`. Les droits sont ceux du rôle du compte MediaHub
 retrouvé par `X-Player-Id` (liaison créée par la connexion avec Onyx, voir
@@ -87,7 +88,7 @@ Objet `request` (listes, détail, création, évènements) :
 | `transfer` | objet ou null | `{ step, state, progress, count }` : l'étape en cours du titre (`download` ou `import`), son état, son avancement de 0 à 100 et le nombre de releases en route (sorraa, `requests_list_downloading.json`) ; `null` hors sorraa, quand rien n'est en route, et dans les évènements |
 | `arrived` | objet ou null | `{ count, importedAt, recap }` : ce qui vient d'arriver du titre d'une demande disponible (sorraa, `requests_list_arrived.json`), le nombre de releases, l'heure de la dernière arrivée et le temps mis (`recap`, voir « Suivi d'une release »). Présent dix heures après que la demande est passée disponible ; `null` ensuite, hors sorraa, et dans les évènements |
 | `awaitingRelease` | booléen | le titre n'est pas encore sorti |
-| `waiting` | objet ou null | `{ message, releaseDate }`: pourquoi rien ne se télécharge encore, en français, prêt à afficher |
+| `waiting` | objet ou null | `{ message, releaseDate, nextAttemptAt }` : pourquoi rien ne se télécharge encore, en français, prêt à afficher. Une demande que le gestionnaire ne suit pas en a toujours une (`requests_list_not_sent.json`) |
 | `note` | texte ou null | motif du refus |
 | `requester` | texte | nom du demandeur (présent sauf dans `POST /requests`) |
 
@@ -97,6 +98,26 @@ Absent de la demande, il se lit chez TMDB en tâche de fond, sans retarder la r�
 `npx tsx scripts/verify-posters.ts`.
 
 `waiting`, `progress` et `transfer` ne sont calculés que pour les demandes pas encore partielles (statut < 4).
+
+### Titre demandé que le gestionnaire ne suit pas
+
+Une demande peut rester dans MediaHub sans que le gestionnaire la connaisse (faite
+du temps de Radarr et jamais reprise par sorraa, par exemple). `GET /availability/:tmdbId`,
+`POST /availability` et `availability` dans `GET /requests/:id` la rendent alors `pending`
+au lieu de `unknown`, avec sa raison dans `waiting` (`availability_not_sent.json`).
+`requestState`, au niveau du titre et de chaque saison, dit d'où vient ce `pending` :
+
+| `requestState` | Sens |
+|---|---|
+| `null` | le statut est celui du gestionnaire |
+| `not_sent` | demandé, le gestionnaire ne le suit pas : `POST /requests` l'y envoie |
+| `unconfirmed` | demandé, le gestionnaire n'a pas répondu |
+| `awaiting_approval` | demandé, en attente d'une décision |
+
+Seules comptent les demandes encore attendues (statut 1, 2 ou 3) : refusée, ou servie puis
+disparue du gestionnaire, une demande laisse le titre `unknown`, donc demandable. Pour une
+série, seules les saisons demandées passent `pending` ; une demande sans saison ne vaut que
+pour le titre. `catalog` et `media/:tmdbId` rendent toujours le statut du gestionnaire seul.
 
 ### Suivi d'une release
 
