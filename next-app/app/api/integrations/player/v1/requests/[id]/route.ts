@@ -19,6 +19,7 @@ import { requestedKey, withRequested } from '@/lib/integrations/requested-availa
 import { requestedFor } from '@/lib/integrations/requested-titles'
 import { getMediaAvailability } from '@/lib/services/media-status'
 import { logAction } from '@/lib/audit'
+import { ownsRequest } from '@/lib/services/request-owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +41,7 @@ export async function GET(request: Request, context: Context) {
   if ('response' in loaded) return loaded.response
   const { auth, row } = loaded
 
-  const isOwner = auth.userId !== null && row.userId === auth.userId
+  const isOwner = ownsRequest(row, { userId: auth.userId, name: auth.user.name })
   if (!isOwner && auth.ability.cannot('read', 'MediaRequest')) return apiError(403, 'Forbidden')
   if (isOwner && auth.ability.cannot('read', 'MediaRequest') && auth.ability.cannot('create', 'MediaRequest')) {
     return apiError(403, 'Forbidden')

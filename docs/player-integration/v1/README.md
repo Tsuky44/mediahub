@@ -22,8 +22,11 @@ Sans clé valide : `401`. Les droits sont ceux du rôle du compte MediaHub
 retrouvé par `X-Player-Id` (liaison créée par la connexion avec Onyx, voir
 `onyx-login-contract.md`), à défaut par `X-Player-Username` (CASL, comme dans
 l'interface). Un compte déjà lié à un autre id Onyx n'est jamais retrouvé par un
-homonyme. Un compte inconnu est traité comme un compte sans rôle (`read Media`, `create MediaRequest`), sans
-demandes à lui.
+homonyme. Un compte inconnu est traité comme un compte sans rôle (`read Media`, `create MediaRequest`) :
+ses demandes n'ont pas de compte, elles portent le nom présenté (`X-Player-Username`) et se retrouvent
+par lui dans `scope=mine` (fonction `my-requests-by-name` du ping ; avant elle, la liste restait vide).
+Chaque demandeur a sa ligne : un titre ou une saison déjà demandés par un autre se demandent quand même,
+sans reprendre sa demande.
 
 Le message `error` est en français et prêt à afficher.
 

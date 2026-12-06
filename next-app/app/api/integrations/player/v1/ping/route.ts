@@ -13,6 +13,8 @@ const FEATURES = [
   'availability-batch',
   'requests-create',
   'my-requests',
+  // Un compte sans homonyme ici retrouve ses demandes par le nom qu'il presente
+  'my-requests-by-name',
   'all-requests',
   'request-detail',
   'request-feed',
