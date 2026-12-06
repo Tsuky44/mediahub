@@ -32,6 +32,7 @@ async function main() {
 
   const { db } = await import('../lib/db/drizzle')
   const schema = await import('../lib/db/schema')
+  const { inArray } = await import('drizzle-orm')
   const ping = await import('../app/api/integrations/player/v1/ping/route')
   const list = await import('../app/api/integrations/player/v1/requests/route')
   const feed = await import('../app/api/integrations/player/v1/requests/feed/route')
@@ -75,6 +76,7 @@ async function main() {
   assert.equal(pong.status, 'ok')
   assert.equal(pong.apiVersion, 1)
   assert.equal(pong.user.linked, true)
+  assert.ok(pong.features.includes('my-requests-by-name'))
   assert.equal(pong.user.can.request, true)
   assert.equal(pong.user.can.moderate, false)
   assert.equal(pong.webhookConfigured, true)
@@ -99,6 +101,24 @@ async function main() {
   assert.equal((await feed.GET(call('/?after=abc', 'root'))).status, 400)
   // compte inconnu de MediaHub : liste vide, pas d'erreur
   assert.deepEqual((await json(await list.GET(call('/', 'inconnu')))).requests, [])
+  // ... jusqu'a ce qu'il demande : sa ligne n'a pas de compte, elle se retrouve par son nom.
+  const [lone, nameless, early] = await db.insert(schema.mediaRequests).values([
+    { userId: null, mediaType: 'movie', tmdbId: '13', title: 'Forrest Gump', status: 2, requesterName: 'nomade' },
+    { userId: null, mediaType: 'movie', tmdbId: '14', title: 'American Beauty', status: 2, requesterName: 'player-unknown' },
+    { userId: null, mediaType: 'movie', tmdbId: '15', title: 'Citizen Kane', status: 5, requesterName: 'lea' },
+  ]).returning()
+  assert.equal((await json(await ping.GET(call('/', 'nomade')))).user.linked, false)
+  assert.deepEqual((await json(await list.GET(call('/', 'nomade')))).requests.map((r: Json) => r.title), ['Forrest Gump'])
+  assert.deepEqual((await json(await list.GET(call('/', 'inconnu')))).requests, [])
+  // Un appel sans nom ne retrouve rien, pas meme ce qu'un autre appel sans nom a demande.
+  assert.deepEqual((await json(await list.GET(call('/', null)))).requests, [])
+  assert.equal((await one.GET(call(`/${lone.id}`, 'nomade'), ctx(lone.id))).status, 200)
+  assert.equal((await one.GET(call(`/${lone.id}`, 'inconnu'), ctx(lone.id))).status, 403)
+  assert.equal((await one.GET(call(`/${nameless.id}`, null), ctx(nameless.id))).status, 403)
+  assert.equal((await one.GET(call(`/${rows[0].id}`, 'nomade'), ctx(rows[0].id))).status, 403)
+  // Ce que lea a demande avant d'avoir un compte reste a elle ; le reste ne lui vient pas.
+  assert.deepEqual((await json(await list.GET(call('/?scope=mine', 'lea')))).requests.map((r: Json) => r.title), ['Citizen Kane', 'Matrix'])
+  await db.delete(schema.mediaRequests).where(inArray(schema.mediaRequests.id, [lone.id, nameless.id, early.id]))
 
   // --- detail -----------------------------------------------------------
   const detail = await json(await one.GET(call(`/${rows[0].id}`, 'lea'), ctx(rows[0].id)))

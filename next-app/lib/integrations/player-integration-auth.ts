@@ -3,6 +3,7 @@ import { eq, or } from 'drizzle-orm'
 import { db } from '@/lib/db/drizzle'
 import { users } from '@/lib/db/schema'
 import { getOnyxIntegrationConfig } from '@/lib/integrations/onyx-config'
+import { UNKNOWN_PLAYER } from '@/lib/services/request-owner'
 
 export interface PlayerIntegrationUser {
   [key: string]: unknown
@@ -55,7 +56,7 @@ export async function authenticatePlayerIntegration(request: Request): Promise<P
   if (!user) {
     return {
       id: '0',
-      name: playerUsername || 'player-unknown',
+      name: playerUsername || UNKNOWN_PLAYER,
       email: fallbackEmail || 'player-unknown@mediahub.local',
       role: 'user',
       permissions: [
