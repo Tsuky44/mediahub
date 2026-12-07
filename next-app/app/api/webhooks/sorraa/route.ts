@@ -1,7 +1,8 @@
 /**
  * Webhook sorraa : memes statuts et notifications que Radarr/Sonarr.
- * Evenements : grabbed, imported, upgraded, download_failed, import_failed,
+ * Evenements : grabbed, imported, upgraded, renamed, download_failed, import_failed,
  * request_changed, health_degraded, health_restored, test.
+ * imported / upgraded / renamed sont relayes a Onyx en `media.imported` (lib/integrations/sorraa-onyx.ts).
  * Authentification : signature HMAC-SHA256 (X-Sorraa-Signature), secret `webhook_sorraa_secret`.
  */
 import { NextRequest, NextResponse } from 'next/server'
@@ -15,28 +16,16 @@ import { emitRequestStatus } from '@/lib/integrations/player-v1'
 import { verifySorraaDelivery } from '@/lib/webhooks/verify-sorraa'
 import { mergeRequests, stateToRequestStatus } from '@/lib/download-managers/sorraa'
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
+import {
+  onyxImportedFromImport,
+  onyxImportedFromRename,
+  resolveSorraaPath,
+  type SorraaPathResolver,
+  type SorraaWebhookPayload,
+} from '@/lib/integrations/sorraa-onyx'
 import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
-
-interface SorraaWebhookPayload {
-  id: number
-  event: string
-  at: string
-  message?: string
-  quality?: string
-  release?: string
-  path?: string
-  /** Chemin absolu du fichier (sorraa recent) ; sinon `path` est relatif au dossier racine */
-  absolutePath?: string
-  media?: { id: number; kind: 'movie' | 'series'; tmdbId: number; title: string }
-  unit?: { id: number; kind: string; season?: number; episode?: number; title?: string }
-  requests?: Array<{
-    id: number
-    state: SorraaRequestState
-    seasons?: Array<{ number: number; state: SorraaRequestState }>
-  }>
-}
 
 /** Met a jour media_requests depuis les etats de sorraa. */
 async function syncRequestStatuses(payload: SorraaWebhookPayload, mediaType: 'movie' | 'tv', tmdbId: string) {
@@ -73,6 +62,12 @@ async function syncRequestStatuses(payload: SorraaWebhookPayload, mediaType: 'mo
   await emitRequestStatus(changedIds)
 }
 
+/** Resolution des chemins relatifs par l'API sorraa (relatif inchange si sorraa n'est pas configure). */
+const resolveWithSorraa: SorraaPathResolver = async (mediaId, relativePath) => {
+  const sorraa = await getSorraaService()
+  return sorraa ? sorraa.resolveAbsolutePath(mediaId, relativePath) : relativePath
+}
+
 export async function POST(req: NextRequest) {
   try {
     const rawBody = await req.text()
@@ -96,19 +91,18 @@ export async function POST(req: NextRequest) {
     const tmdbId = String(media.tmdbId)
     const season = payload.unit?.season
 
-    await syncRequestStatuses(payload, mediaType, tmdbId)
+    // Un renommage deplace un fichier deja la : les demandes n'ont rien a apprendre de lui
+    if (event !== 'renamed') await syncRequestStatuses(payload, mediaType, tmdbId)
 
-    if (event === 'imported' || event === 'upgraded') {
-      let importedPath = payload.absolutePath || payload.path
-      if (!payload.absolutePath && payload.path) {
-        try {
-          const sorraa = await getSorraaService()
-          if (sorraa) importedPath = await sorraa.resolveAbsolutePath(media.id, payload.path)
-        } catch (e) {
-          logger.warn('[SorraaWebhook] Chemin absolu introuvable, chemin relatif transmis:', e)
-        }
-      }
-      notifyOnyx('media.imported', { tmdbId: media.tmdbId, mediaType, paths: importedPath ? [importedPath] : [] })
+    if (event === 'imported' || event === 'upgraded' || event === 'renamed') {
+      const resolve = (absolutePath?: string, relativePath?: string) =>
+        resolveSorraaPath(media.id, absolutePath, relativePath, resolveWithSorraa, (e) =>
+          logger.warn('[SorraaWebhook] Chemin absolu introuvable, chemin relatif transmis:', e))
+      const path = await resolve(payload.absolutePath, payload.path)
+      const data = event === 'renamed'
+        ? onyxImportedFromRename(payload, path, await resolve(payload.previousAbsolutePath, payload.previousPath))
+        : onyxImportedFromImport(payload, path)
+      notifyOnyx('media.imported', data)
       // MEDIA_AVAILABLE : laisse a l'AvailabilityPoller (dedup, saisons groupees, verification Emby)
       return NextResponse.json({ success: true })
     }
