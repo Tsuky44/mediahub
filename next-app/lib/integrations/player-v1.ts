@@ -5,7 +5,12 @@ import { mediaRequests } from '@/lib/db/schema'
 import { defineAbilityFor } from '@/lib/ability'
 import { authenticatePlayerIntegration, type PlayerIntegrationUser } from '@/lib/integrations/player-integration-auth'
 import { getMediaAvailability, toPlayerStatus, type MediaAvailability } from '@/lib/services/media-status'
+import { posterOf } from '@/lib/services/request-posters'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
+import { getManagerKind } from '@/lib/download-managers'
+import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
+import { FINISHED_FOR_MS, type ArrivalSummary, type TransferSummary } from '@/lib/download-managers/transfer'
+import { requestWaitingMessage, type RequestedAvailability } from '@/lib/integrations/requested-availability'
 
 /** Statuts numeriques de media_requests ; 6 (refusee) est propre a l'API v1. */
 export const REQUEST_DECLINED = 6
@@ -84,6 +89,11 @@ export function canInteractiveSearch(ability: ReturnType<typeof defineAbilityFor
     || ability.can('manage', 'Downloads')
 }
 
+/** Relancer un import echoue touche au gestionnaire de telechargement : a qui le gere. */
+export function canRetryImport(ability: ReturnType<typeof defineAbilityFor>): boolean {
+  return ability.can('manage', 'Downloads') || ability.can('manage', 'Media')
+}
+
 export function parseId(raw: string): number | null {
   const id = Number.parseInt(raw, 10)
   return Number.isInteger(id) && id > 0 ? id : null
@@ -101,6 +111,11 @@ function parseMetadata(row: RequestRow): { posterPath?: string | null; seasons?:
   } catch {
     return {}
   }
+}
+
+/** L'affiche de la demande ; absente de la ligne, elle se complete depuis TMDB sans faire attendre. */
+export function requestPoster(row: RequestRow): string | null {
+  return posterOf(row, parseMetadata(row).posterPath)
 }
 
 export interface WaitingInfo {
@@ -127,25 +142,105 @@ export function waitingFrom(availability: MediaAvailability | null): WaitingInfo
 
 export interface SerializeOptions {
   availability?: MediaAvailability | null
+  /** Le suivi resume du titre (`transferOf`) ; absent : `transfer` vaut null. */
+  transfer?: TransferSummary | null
+  /** Ce qui vient d'arriver du titre (`arrivalOf`) ; absent : `arrived` vaut null. */
+  arrived?: ArrivalSummary | null
   withRequester?: boolean
+}
+
+/** Statut d'une demande servie en entier (media_requests.status). */
+const REQUEST_AVAILABLE = 5
+
+/**
+ * Ou en est le titre d'une demande sur le parcours demande, telechargement, import, disponible :
+ * l'etape, son etat et son avancement, lus dans la file de sorraa (un appel pour toute une liste,
+ * 1,5 s au plus). null hors sorraa, pour une demande deja servie, ou quand rien n'est en route.
+ */
+export async function transferOf(row: RequestRow, availability: MediaAvailability | null): Promise<TransferSummary | null> {
+  if (row.status >= 4 || (row.mediaType !== 'movie' && row.mediaType !== 'tv')) return null
+  const mediaId = (availability?.details as { mediaId?: unknown } | undefined)?.mediaId
+  if (typeof mediaId !== 'number') return null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 1500) })
+  try {
+    if ((await getManagerKind(row.mediaType)) !== 'sorraa') return null
+    const summaries = await Promise.race([new SorraaDownloadManager().getTransferSummaries(), timeout])
+    return summaries?.get(mediaId) ?? null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Ce qui vient d'arriver du titre d'une demande servie : combien de releases, quand, et le temps
+ * mis (le recap de la fiche, `finished` de GET /progress/:tmdbId). Sans lui, la carte de « Mes
+ * demandes » perdait son parcours et ses durees a l'instant ou le titre arrivait.
+ *
+ * null hors sorraa, pour une demande encore en route, et pour une demande servie depuis plus de
+ * dix heures : passe ce delai sorraa n'est plus interroge, la liste ne lui coute rien de plus.
+ */
+export async function arrivalOf(row: RequestRow, now: number = Date.now()): Promise<ArrivalSummary | null> {
+  if (row.status !== REQUEST_AVAILABLE || (row.mediaType !== 'movie' && row.mediaType !== 'tv')) return null
+  if (now - row.updatedAt.getTime() > FINISHED_FOR_MS) return null
+  const tmdbId = Number.parseInt(row.tmdbId, 10)
+  if (!Number.isInteger(tmdbId)) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 1500) })
+  try {
+    if ((await getManagerKind(row.mediaType)) !== 'sorraa') return null
+    return await Promise.race([new SorraaDownloadManager().getArrivalSummary(tmdbId, row.mediaType), timeout])
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Ce qui est arrive de ce qui se telecharge, de 0 a 100 : entier une fois a l'import. */
+function progressOf(options: SerializeOptions): number | null {
+  const transfer = options.transfer
+  if (transfer) return transfer.step === 'download' ? transfer.progress : 100
+  const share = options.availability?.progress
+  return share === undefined ? null : Math.round(share * 1000) / 10
+}
+
+/**
+ * La raison d'attente d'une ligne : une demande que le gestionnaire ne suit pas le dit, sauf quand
+ * quelque chose est en route pour le titre (une autre saison) ; sinon la raison du gestionnaire.
+ *
+ * `nextAttemptAt` est pose meme vide : absent, il voudrait dire « attend sa sortie ».
+ */
+function requestWaiting(row: RequestRow, seasons: number[], options: SerializeOptions): WaitingInfo | null {
+  if (row.status >= 4) return null
+  const availability = options.availability ?? null
+  const message = options.transfer ? null : requestWaitingMessage({ status: row.status, mediaType: row.mediaType, seasons }, availability)
+  return message ? { message, releaseDate: null, nextAttemptAt: null } : waitingFrom(availability)
 }
 
 export function serializeRequest(row: RequestRow, options: SerializeOptions = {}) {
   const meta = parseMetadata(row)
-  const waiting = row.status >= 4 ? null : waitingFrom(options.availability ?? null)
+  const waiting = requestWaiting(row, meta.seasons ?? [], options)
   return {
     id: row.id,
     mediaType: row.mediaType,
     tmdbId: Number.parseInt(row.tmdbId, 10),
     title: row.title,
-    posterPath: meta.posterPath ?? null,
+    posterPath: requestPoster(row),
     seasons: (meta.seasons ?? []).slice().sort((a, b) => a - b),
     status: requestStatusName(row.status),
     statusCode: row.status,
     requestedAt: row.requestedAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    // Pourcentage 0-100 du telechargement en cours (sorraa) ; null sinon
-    progress: row.status >= 4 || options.availability?.progress === undefined ? null : Math.round(options.availability.progress * 1000) / 10,
+    // Pourcentage 0-100 du telechargement en cours (sorraa) ; null sinon. Lu dans le suivi quand il
+    // existe : la disponibilite, elle, est gardee 60 s et laissait le pourcentage en retard.
+    progress: row.status >= 4 ? null : progressOf(options),
+    // Etape en cours (download ou import), son etat et son avancement (sorraa) ; null sinon
+    transfer: row.status >= 4 ? null : options.transfer ?? null,
+    // Ce qui vient d'arriver (sorraa) : compte, heure et temps mis, dix heures durant ; null sinon
+    arrived: row.status === REQUEST_AVAILABLE ? options.arrived ?? null : null,
     awaitingRelease: waiting !== null && waiting.nextAttemptAt === undefined,
     waiting,
     note: row.status === REQUEST_DECLINED ? row.notes : null,
@@ -168,18 +263,22 @@ export async function availabilityOf(row: RequestRow): Promise<MediaAvailability
   }
 }
 
-export function serializeAvailability(availability: MediaAvailability) {
+/** La disponibilite d'un titre, completee au besoin par ce qui en est demande (`withRequested`). */
+export function serializeAvailability(availability: RequestedAvailability) {
   return {
     status: toPlayerStatus(availability.status),
     available: availability.available,
     awaitingRelease: availability.status === 'unreleased' && !availability.waiting,
     waiting: waitingFrom(availability),
     expectedReleaseDate: availability.releaseDate ?? null,
+    // D'ou vient « en attente » quand le gestionnaire ne suit pas le titre ; null quand il le suit
+    requestState: availability.requestState ?? null,
     seasons: (availability.seasons ?? []).map((season) => ({
       seasonNumber: season.seasonNumber,
       status: toPlayerStatus(season.status),
       available: season.available,
       totalEpisodes: season.totalEpisodes ?? null,
+      requestState: season.requestState ?? null,
     })),
   }
 }

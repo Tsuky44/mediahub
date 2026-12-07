@@ -4,6 +4,8 @@ export function getStatusText(s: string): string {
       return 'Téléchargement en cours'
     case 'Importing':
       return 'Importation en cours'
+    case 'Failed':
+      return 'Téléchargement échoué'
     case 'Paused':
       return 'En pause'
     case 'Queued':
@@ -25,6 +27,8 @@ export function getStatusColor(s: string): string {
       return 'indigo'
     case 'Importing':
       return 'yellow'
+    case 'Failed':
+      return 'red'
     case 'Paused':
       return 'amber'
     case 'Queued':

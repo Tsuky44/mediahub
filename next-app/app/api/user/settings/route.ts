@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
         unraid_api_key,
         type,
         request_all_seasons_enabled,
+        request_reconcile_enabled,
         webhook_sonarr_secret,
         webhook_radarr_secret,
         webhook_sorraa_secret,
@@ -157,6 +158,7 @@ export async function POST(request: NextRequest) {
     await updateSetting('library_source', library_source === undefined ? undefined : ['emby', 'jellyfin', 'onyx'].includes(library_source) ? library_source : '')
     await updateSetting('auth_local_enabled', auth_local_enabled)
     await updateSetting('request_all_seasons_enabled', request_all_seasons_enabled)
+    await updateSetting('request_reconcile_enabled', request_reconcile_enabled)
 
     await updateSetting('unraid_url', unraid_url)
     await updateSetting('unraid_api_key', unraid_api_key)

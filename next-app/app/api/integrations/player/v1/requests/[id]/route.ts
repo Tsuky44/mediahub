@@ -4,6 +4,7 @@ import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
 import {
   apiError,
+  arrivalOf,
   authenticate,
   availabilityOf,
   emitRequestStatus,
@@ -11,10 +12,14 @@ import {
   REQUEST_DECLINED,
   serializeAvailability,
   serializeRequest,
+  transferOf,
 } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
+import { requestedKey, withRequested } from '@/lib/integrations/requested-availability'
+import { requestedFor } from '@/lib/integrations/requested-titles'
 import { getMediaAvailability } from '@/lib/services/media-status'
 import { logAction } from '@/lib/audit'
+import { ownsRequest } from '@/lib/services/request-owner'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,7 +41,7 @@ export async function GET(request: Request, context: Context) {
   if ('response' in loaded) return loaded.response
   const { auth, row } = loaded
 
-  const isOwner = auth.userId !== null && row.userId === auth.userId
+  const isOwner = ownsRequest(row, { userId: auth.userId, name: auth.user.name })
   if (!isOwner && auth.ability.cannot('read', 'MediaRequest')) return apiError(403, 'Forbidden')
   if (isOwner && auth.ability.cannot('read', 'MediaRequest') && auth.ability.cannot('create', 'MediaRequest')) {
     return apiError(403, 'Forbidden')
@@ -48,9 +53,17 @@ export async function GET(request: Request, context: Context) {
     ? await getMediaAvailability(tmdbId, mediaType).catch(() => null)
     : null
 
+  const current = row.status < 4 ? availability ?? await availabilityOf(row) : null
+  const [transfer, arrived, requested] = await Promise.all([
+    transferOf(row, current),
+    arrivalOf(row),
+    availability ? requestedFor(request, [{ tmdbId }]) : null,
+  ])
   return NextResponse.json({
-    ...serializeRequest(row, { availability: row.status < 4 ? availability ?? await availabilityOf(row) : null, withRequester: true }),
-    availability: availability ? serializeAvailability(availability) : null,
+    ...serializeRequest(row, { availability: current, transfer, arrived, withRequester: true }),
+    availability: availability
+      ? serializeAvailability(withRequested(availability, requested?.get(requestedKey(mediaType, tmdbId))))
+      : null,
   })
 }
 

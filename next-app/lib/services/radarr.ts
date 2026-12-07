@@ -369,6 +369,8 @@ export class RadarrService {
         });
         return { success: true };
     } catch (e) {
+        // Deja parti : une premiere tentative, restee sans reponse, l'a supprime.
+        if ((e as { response?: { status?: number } }).response?.status === 404) return { success: true };
         const errorMsg = ((e as AppError).response?.data as { message?: string } | undefined)?.message || (e as AppError).message;
         logger.error(`[Radarr] Failed to delete movie ${radarrId}:`, errorMsg);
         return { success: false, message: errorMsg };

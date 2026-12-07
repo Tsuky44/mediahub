@@ -3,8 +3,9 @@ import { db } from '@/lib/db/drizzle'
 import { episodeBatches, mediaRequests } from '@/lib/db/schema'
 import { forget } from '@/lib/cache'
 import { logger } from '@/lib/logger'
+import { readSettings } from '@/lib/settings'
 import { getManagerKind, type ManagerKind } from '@/lib/download-managers'
-import { getSorraaService, toSorraaKind } from '@/lib/services/sorraa'
+import { getSorraaService, SorraaError, toSorraaKind } from '@/lib/services/sorraa'
 import { getRadarrService } from '@/lib/services/radarr'
 import { getSonarrService, type SonarrService } from '@/lib/services/sonarr'
 import { pruneSeasonFromRequest } from '@/lib/services/media-forget-seasons'
@@ -36,14 +37,27 @@ export interface ForgetOutcome {
   requestsRemoved: number
 }
 
-/** Une erreur du gestionnaire : rien ne doit etre supprime du disque apres elle. */
+/**
+ * Une erreur du gestionnaire : rien ne doit etre supprime du disque apres elle. `timedOut` : il n'a
+ * pas repondu a temps, et retire peut-etre encore le titre.
+ */
 export class ForgetError extends Error {
-  constructor(message: string, readonly manager: ManagerKind) {
+  constructor(message: string, readonly manager: ManagerKind, readonly timedOut = false) {
     super(message)
   }
 }
 
+/** Radarr et Sonarr (axios) disent une echeance depassee dans leur message. */
+const saysTimeout = (message?: string) => /timeout/i.test(message ?? '')
+
 export async function forgetMedia(input: ForgetInput): Promise<ForgetOutcome> {
+  // `getSetting` avale une base illisible et rend '' : le gestionnaire passerait pour absent, et
+  // Onyx effacerait un titre encore suivi. Cette lecture-ci leve une erreur.
+  if (!input.skipManager) {
+    await readSettings(['download_manager_movie', 'download_manager_tv'] as const).catch((e: Error) => {
+      throw new ForgetError(`les réglages de MediaHub sont illisibles : ${e.message}`, 'arr')
+    })
+  }
   const manager = await getManagerKind(input.mediaType)
   const managerRemoved = input.skipManager ? false : await removeFromManager(manager, input)
   // Emby ne donne pas toujours le TMDB d'une saison : sans lui, pas de demande a retrouver.
@@ -60,11 +74,14 @@ async function removeFromManager(manager: ManagerKind, input: ForgetInput): Prom
     try {
       const media = await sorraa.findMedia(toSorraaKind(mediaType), tmdbId)
       if (!media) return false
+      // sorraa rend le titre demande ; un autre (filtre ignore) ne se supprime pas a sa place.
+      if (media.tmdbId !== tmdbId || media.kind !== toSorraaKind(mediaType)) throw new Error('sorraa a rendu un autre titre')
       if (season !== undefined) await sorraa.removeSeason(media.id, season, { deleteFiles })
       else await sorraa.removeMedia(media.id, { deleteFiles })
       return true
     } catch (e) {
-      throw new ForgetError(`sorraa n’a pas retiré le titre : ${(e as Error).message}`, manager)
+      const timedOut = e instanceof SorraaError && e.code === 'timeout'
+      throw new ForgetError(`sorraa n’a pas retiré le titre : ${(e as Error).message}`, manager, timedOut)
     }
   }
 
@@ -76,21 +93,23 @@ async function removeFromManager(manager: ManagerKind, input: ForgetInput): Prom
     })
     if (!movie?.id) return false
     const result = await radarr.deleteMovie(movie.id, deleteFiles)
-    if (!result.success) throw new ForgetError(`Radarr n’a pas retiré le film : ${result.message ?? ''}`, manager)
+    if (!result.success) throw new ForgetError(`Radarr n’a pas retiré le film : ${result.message ?? ''}`, manager, saysTimeout(result.message))
     return true
   }
 
   const sonarr = await getSonarrService()
   if (!sonarr) return false
-  const series = await findSonarrSeries(sonarr, input.tvdbId, tmdbId)
+  const series = await findSonarrSeries(sonarr, input.tvdbId, tmdbId).catch((e: Error) => {
+    throw new ForgetError(`Sonarr injoignable, rien n’a été supprimé : ${e.message}`, manager)
+  })
   if (!series?.id) return false
   if (season === undefined) {
     const result = await sonarr.deleteSeries(series.id, deleteFiles)
-    if (!result.success) throw new ForgetError(`Sonarr n’a pas retiré la série : ${result.error ?? ''}`, manager)
+    if (!result.success) throw new ForgetError(`Sonarr n’a pas retiré la série : ${result.error ?? ''}`, manager, saysTimeout(result.error))
     return true
   }
   const result = await sonarr.unmonitorSeason(series.id, season)
-  if (!result.success) throw new ForgetError(`Sonarr n’a pas arrêté de suivre la saison ${season} : ${result.error ?? ''}`, manager)
+  if (!result.success) throw new ForgetError(`Sonarr n’a pas arrêté de suivre la saison ${season} : ${result.error ?? ''}`, manager, saysTimeout(result.error))
   if (deleteFiles) {
     const files = await sonarr.getEpisodeFiles(series.id)
     for (const file of files.filter(f => f.seasonNumber === season)) await sonarr.deleteEpisodeFile(file.id)
@@ -98,11 +117,16 @@ async function removeFromManager(manager: ManagerKind, input: ForgetInput): Prom
   return true
 }
 
-/** Serie Sonarr par TVDB (Emby), sinon par TMDB (Onyx ne connait pas l'id TVDB). */
+/**
+ * Serie Sonarr par TVDB (Emby), sinon par TMDB (Onyx ne connait pas l'id TVDB). Une liste illisible
+ * leve une erreur : la prendre pour vide ferait effacer une serie que Sonarr suit encore.
+ */
 export async function findSonarrSeries(sonarr: SonarrService, tvdbId?: number, tmdbId?: number) {
   if (tvdbId) return sonarr.getSeriesByTvdbId(tvdbId)
   if (!tmdbId) return null
-  const all = await sonarr.getSeries()
+  const all = await sonarr.getSeriesOrThrow()
+  // Un Sonarr qui ne dit aucun id TMDB (v3) ne permet pas de conclure que la serie n'y est pas.
+  if (all.length > 0 && !all.some(s => s.tmdbId)) throw new Error('ce Sonarr ne donne pas les identifiants TMDB')
   return all.find(s => s.tmdbId === Number(tmdbId)) ?? null
 }
 

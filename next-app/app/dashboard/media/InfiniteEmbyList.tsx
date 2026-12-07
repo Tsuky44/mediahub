@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useInView } from 'react-intersection-observer'
 import { MediaCard } from '@/components/global/MediaCard'
+import { LibraryHoverPreview } from './_components/LibraryHoverPreview'
 import { fetchEmbyMedia, type LibraryProblem } from './actions'
 import { preloadPosters } from '@/components/global/media-card/preloadPosters'
 import { Loader2, Library, RotateCw } from 'lucide-react'
@@ -16,24 +17,24 @@ interface InfiniteEmbyListProps {
   detail?: string
   /** Bibliothèque du serveur entier, faute de pouvoir lire celle du compte */
   serverWide?: boolean
-  source?: 'emby' | 'jellyfin' | 'onyx'
+  source?: 'emby' | 'jellyfin' | 'onyx' | 'plex'
   type: 'movie' | 'tv' | 'all'
   query?: string
   favoritesOnly?: boolean
   watchLaterOnly?: boolean
 }
 
-const SOURCE_NAME = { emby: 'Emby', jellyfin: 'Jellyfin', onyx: 'Onyx' } as const
+const SOURCE_NAME = { emby: 'Emby', jellyfin: 'Jellyfin', onyx: 'Onyx', plex: 'Plex' } as const
 
 /** Médiathèque vide : dit pourquoi, au lieu d'une page blanche */
 const RETRY: LibraryProblem[] = ['unreachable', 'slow', 'key-refused', 'account-refused']
 
-function EmptyLibrary({ problem, detail, source, filtered }: { problem?: LibraryProblem; detail?: string; source?: 'emby' | 'jellyfin' | 'onyx'; filtered: boolean }) {
+function EmptyLibrary({ problem, detail, source, filtered }: { problem?: LibraryProblem; detail?: string; source?: 'emby' | 'jellyfin' | 'onyx' | 'plex'; filtered: boolean }) {
   const router = useRouter()
   const name = source ? SOURCE_NAME[source] : 'Le serveur média'
   const text =
     problem === 'no-server'
-      ? "Aucune plateforme de bibliothèque n'est configurée (Emby, Jellyfin ou Onyx). Un administrateur peut l'ajouter dans les réglages."
+      ? "Aucune plateforme de bibliothèque n'est configurée (Emby, Jellyfin, Plex ou Onyx). Un administrateur peut l'ajouter dans les réglages."
       : problem === 'key-refused' && source === 'onyx'
         ? "Onyx refuse le compte de service de MediaHub (session expirée ou droits retirés) : un administrateur doit le reconnecter (Réglages, Médias, Onyx)."
       : problem === 'not-linked'
@@ -153,11 +154,14 @@ export function InfiniteEmbyList({ initialItems, problem, detail, serverWide, so
             {SOURCE_NAME[source ?? 'emby']} refuse la bibliothèque de votre compte{detail ? ` (${detail})` : ''} : voici celle de tout le serveur, sans vos favoris. Reconnectez-vous avec votre compte {SOURCE_NAME[source ?? 'emby']} pour la retrouver.
           </p>
         )}
-        <div className="onyx-stagger grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-6">
-        {items.map((item) => (
-          <MediaCard key={item.id} item={item} showFavoriteButton={true} />
-        ))}
-      </div>
+        {/* Survol d'une affiche (souris) : aperçu avec la progression et « Lire dans … » */}
+        <LibraryHoverPreview items={items}>
+          <div className="onyx-stagger grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-6">
+            {items.map((item) => (
+              <MediaCard key={item.id} item={item} showFavoriteButton={true} />
+            ))}
+          </div>
+        </LibraryHoverPreview>
         
         {hasMore && (
             <div ref={ref} className="flex justify-center p-8">

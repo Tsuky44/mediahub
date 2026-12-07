@@ -1,6 +1,7 @@
 import 'server-only'
 import { defineAbilityFor } from '@/lib/ability'
-import { getCurrentUser, getTmdbServiceForUser } from '@/lib/auth'
+import { getCurrentUser, getPlaybackPlatform, getTmdbServiceForUser } from '@/lib/auth'
+import type { PlaybackPlatform } from '@/lib/playback-platform'
 import { getSetting } from '@/lib/settings'
 import { getMediaAvailability } from '@/lib/services/media-status'
 import { isInWatchLater } from '../../watch-later-actions'
@@ -15,21 +16,28 @@ import type {
   NormalizedCredits,
 } from '../_types/media-page'
 
+/** Ce qui vient de Radarr/Sonarr, des listes et d'Emby : plus lent, affiché dès qu'il arrive */
+export interface MediaPageExtras {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  availability: any
+  isWatchLaterItem: boolean
+  isSubscribed: boolean
+  progress: MediaEmbyProgress
+  requestAllSeasonsEnabled: boolean
+  /** Plateforme de connexion (bouton « Lire dans … ») */
+  platform: PlaybackPlatform
+}
+
 export interface MediaPageData {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   details: any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   user: any
   ability: ReturnType<typeof defineAbilityFor>
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  availability: any
-  isWatchLaterItem: boolean
-  isSubscribed: boolean
-  embyUrl: string | null
   credits: NormalizedCredits
   meta: MediaDerivedMeta
-  progress: MediaEmbyProgress
-  requestAllSeasonsEnabled: boolean
+  /** En attente : la fiche s'affiche avec TMDB seul, boutons et saisons suivent (Suspense) */
+  extras: Promise<MediaPageExtras>
 }
 
 export type MediaPageDataResult =
@@ -38,9 +46,9 @@ export type MediaPageDataResult =
   | { kind: 'ok'; data: MediaPageData }
 
 /**
- * Charge en parallele tout ce dont la page de details a besoin :
- * details TMDB, ability, availability, watch-later, subscription, settings,
- * credits normalises, meta derivees et progression Emby.
+ * Charge la fiche en deux temps : détails TMDB et droits (attendus, la fiche s'affiche avec), puis
+ * disponibilité, listes, réglages et progression Emby, renvoyés en promesse : la page les attend
+ * dans ses blocs Suspense (boutons, saisons) sans retarder le reste.
  */
 export async function loadMediaPageData(params: {
   tmdbId: number
@@ -60,9 +68,8 @@ export async function loadMediaPageData(params: {
     availability: quiet(getMediaAvailability(tmdbId, mediaType, true)),
     isWatchLaterItem: quiet(isInWatchLater(externalId, mediaType)),
     isSubscribed: quiet(getSubscriptionStatus(externalId, mediaType)),
-    embyUrl: quiet(getSetting('emby_url')),
-    jellyfinUrl: quiet(getSetting('jellyfin_url')),
     requestAllSeasons: quiet(getSetting('request_all_seasons_enabled')),
+    platform: quiet(getPlaybackPlatform()),
   }
 
   const details = await tmdbService.getDetails(tmdbId, mediaType)
@@ -81,44 +88,36 @@ export async function loadMediaPageData(params: {
   const credits = normalizeCredits(details, mediaType)
   const meta = deriveMediaMeta(details, credits)
 
-  const [
-    availability,
-    isWatchLaterItem,
-    isSubscribed,
-    progress,
-    embyUrlSetting,
-    jellyfinUrlSetting,
-    requestAllSeasonsEnabled,
-  ] = await Promise.all([
+  const extras: Promise<MediaPageExtras> = Promise.all([
     early.availability,
     early.isWatchLaterItem,
     early.isSubscribed,
-    fetchMediaEmbyProgress({
-      userEmail: user?.email,
-      tmdbId,
-      mediaType,
-      details,
-    }),
-    early.embyUrl,
-    early.jellyfinUrl,
+    early.platform.then((platform) =>
+      fetchMediaEmbyProgress({
+        userEmail: user?.email,
+        tmdbId,
+        mediaType,
+        details,
+        platform: platform.id,
+      })
+    ),
     early.requestAllSeasons,
-  ])
-  const embyUrl = embyUrlSetting || jellyfinUrlSetting
-
-  return {
-    kind: 'ok',
-    data: {
-      details,
-      user,
-      ability,
+    early.platform,
+  ]).then(
+    ([availability, isWatchLaterItem, isSubscribed, progress, requestAllSeasons, platform]) => ({
       availability,
       isWatchLaterItem,
       isSubscribed,
-      embyUrl: embyUrl ?? null,
-      credits,
-      meta,
       progress,
-      requestAllSeasonsEnabled: requestAllSeasonsEnabled === 'true',
-    },
+      requestAllSeasonsEnabled: requestAllSeasons === 'true',
+      platform,
+    })
+  )
+  // Attendue par les blocs Suspense de la page ; une erreur y remonte, sans rejet orphelin ici
+  extras.catch(() => {})
+
+  return {
+    kind: 'ok',
+    data: { details, user, ability, credits, meta, extras },
   }
 }

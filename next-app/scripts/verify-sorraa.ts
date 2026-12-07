@@ -11,11 +11,12 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-// revalidatePath exige un contexte Next : neutralise hors serveur
+// revalidatePath exige un contexte Next, server-only aussi : neutralises hors serveur
 const nodeModule = require('node:module') as { _load: (request: string, ...rest: unknown[]) => unknown }
 const originalLoad = nodeModule._load
 nodeModule._load = function (request: string, ...rest: unknown[]) {
   if (request === 'next/cache') return { revalidatePath() {}, revalidateTag() {} }
+  if (request === 'server-only') return {}
   return originalLoad.call(this, request, ...rest)
 }
 

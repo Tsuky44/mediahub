@@ -45,7 +45,9 @@ export function useDownloadStatus(
           setLoaded(true)
           timer = setTimeout(() => {
             if (!document.hidden) fetchStatus()
-          }, result?.isDownloading || result?.imports?.some((i) => !i.failed) ? ACTIVE_POLL_MS : IDLE_POLL_MS)
+          }, result?.isDownloading || result?.imports?.some((i) => !i.failed) || result?.transfers?.some((t) => t.state !== 'failed')
+            ? ACTIVE_POLL_MS
+            : IDLE_POLL_MS)
         }
       }
     }

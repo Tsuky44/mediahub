@@ -75,13 +75,18 @@ function episodeGroup(payload: SorraaWebhookPayload): { episodeGroupId?: string 
   return { episodeGroupId: media.episodeGroupId }
 }
 
-/** `imported` / `upgraded` : chemin du fichier importe. */
+/**
+ * `imported` / `upgraded` : chemin du fichier importe. `settled` : sorraa ne signale un import qu'une
+ * fois le fichier place et verifie. Onyx peut le regarder tout de suite, sans le delai qu'il laisse a
+ * Radarr et Sonarr pour finir.
+ */
 export function onyxImportedFromImport(payload: SorraaWebhookPayload, path: string | undefined): OnyxImportedData {
   const media = payload.media!
   return {
     tmdbId: media.tmdbId,
     mediaType: media.kind === 'series' ? 'tv' : 'movie',
     paths: path ? [path] : [],
+    settled: true,
     ...episodeGroup(payload),
   }
 }

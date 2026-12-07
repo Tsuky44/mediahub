@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authenticate, canInteractiveSearch } from '@/lib/integrations/player-v1'
+import { authenticate, canInteractiveSearch, canRetryImport } from '@/lib/integrations/player-v1'
 import { getOnyxWebhookTarget, PLAYER_API_VERSION } from '@/lib/integrations/onyx-webhook'
 import { VersionService } from '@/lib/services/version'
 import { getSetting } from '@/lib/settings'
@@ -13,12 +13,18 @@ const FEATURES = [
   'availability-batch',
   'requests-create',
   'my-requests',
+  // Un compte sans homonyme ici retrouve ses demandes par le nom qu'il presente
+  'my-requests-by-name',
   'all-requests',
   'request-detail',
   'request-feed',
   'request-moderation',
   'request-delete',
   'interactive-search',
+  'import-retry',
+  // POST /library/removals, et /library/removals/requests qui garde le suivi du gestionnaire
+  'library-removals',
+  'removal-keep-tracking',
   'webhook-events',
 ]
 
@@ -51,6 +57,10 @@ export async function GET(request: Request) {
         moderate: ability.can('update', 'MediaRequest'),
         delete: ability.can('delete', 'MediaRequest'),
         interactiveSearch: canInteractiveSearch(ability),
+        // Relancer un import echoue (POST /transfers/:id/import)
+        retryImport: canRetryImport(ability),
+        // Retirer un titre (POST /library/removals) : la meme regle que la route
+        deleteMedia: ability.can('delete_media', 'Stats') || user.role === 'admin',
       },
     },
   })

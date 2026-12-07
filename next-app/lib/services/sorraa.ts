@@ -55,20 +55,60 @@ export interface SorraaImportProgress {
   bytesDone: number
   /** Fichier en cours de copie ; absent entre deux fichiers. */
   current?: string
+  /** Ce que fait l'import qui tourne : preparing, copying, flushing, finishing. */
+  step?: string
+  /** Taille du fichier en cours de copie, et ce qui en est ecrit. */
+  currentBytes?: number
+  currentBytesDone?: number
+  /** Octets ecrits par seconde, sur les dix dernieres secondes. */
+  speed?: number
+  etaSeconds?: number
+  /** Depuis combien de temps rien ne s'ecrit pendant une copie. */
+  idleSeconds?: number
 }
 
+/** Ou en est le travail d'import d'un telechargement termine (absent : rien n'est prevu). */
+export interface SorraaImportJob {
+  state: 'running' | 'waiting' | 'retrying'
+  attempts: number
+  nextTryAt?: string
+  lastError?: string
+}
+
+/** Un « grab » de sorraa : une release remise a un client de telechargement (schema `Grab`). */
 export interface SorraaGrab {
   id: number
   mediaId: number
   mediaTitle?: string
   releaseName: string
+  /** sent, queued, downloading, paused, stalled, completed, failed, missing, imported, import_failed. */
   status: string
+  /** 0 a 1. */
   progress: number
+  size?: number
   sizeLeft: number
   speed: number
   etaSeconds?: number
   message?: string
   unitId?: number
+  protocol?: string
+  indexer?: string
+  downloadClient?: string
+  /** Ce que fait le client quand le statut ne le dit pas : metadata, checking, allocating, moving, error. */
+  clientDetail?: string
+  seeds?: number
+  swarmSeeds?: number
+  peers?: number
+  availability?: number
+  grabbedAt?: string
+  updatedAt?: string
+  statusSince?: string
+  /** Quand le telechargement s'est termine. sorraa le garde mais ne le rend pas encore : lu s'il arrive. */
+  downloadedAt?: string
+  lastActivityAt?: string
+  importJob?: SorraaImportJob
+  /** Pourquoi l'import a echoue (code), a cote de `message`. */
+  importFailure?: string
   /** Present des que l'import a commence, gardee apres un echec. */
   importProgress?: SorraaImportProgress
 }
@@ -120,6 +160,16 @@ export interface SorraaFoundRelease {
   decision: { accepted: boolean; quality: string; formatScore: number; rejections: SorraaRejection[] }
 }
 
+/**
+ * Ce qu'un retrait laisse a sorraa : elle efface les fichiers avant de repondre, un par un, sur des
+ * disques qui se reveillent. Aux 15 s ordinaires, une serie d'une centaine d'episodes etait coupee au
+ * milieu : des fichiers partis, le titre toujours suivi. Moins que les 80 s d'Onyx.
+ */
+const REMOVAL_TIMEOUT_MS = 60_000
+
+/** Les pannes ou la connexion n'a pas abouti : sorraa n'a rien recu. */
+const NEVER_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT'])
+
 export class SorraaError extends Error {
   constructor(message: string, public readonly status: number, public readonly code?: string) {
     super(message)
@@ -152,6 +202,10 @@ export class SorraaService {
         cache: 'no-store',
       })
     } catch (e) {
+      if ((e as Error).name === 'TimeoutError') throw new SorraaError('sorraa met trop de temps à répondre', 503, 'timeout')
+      // Coupee en route : sorraa a pu recevoir l'ordre et l'executer.
+      const cause = (e as { cause?: { code?: string } }).cause?.code
+      if (method === 'DELETE' && !NEVER_SENT.has(cause ?? '')) throw new SorraaError(`la connexion à sorraa s'est coupée : ${(e as Error).message}`, 503, 'timeout')
       throw new SorraaError(`sorraa injoignable : ${(e as Error).message}`, 503, 'unreachable')
     }
     if (res.status === 204) return undefined as T
@@ -254,12 +308,12 @@ export class SorraaService {
    * Sans deleteFiles, les fichiers restent la ou ils sont : celui qui appelle les supprime.
    */
   async removeMedia(mediaId: number, opts: { deleteFiles?: boolean } = {}): Promise<void> {
-    await this.call('DELETE', `/media/${mediaId}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`)
+    await this.call('DELETE', `/media/${mediaId}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`, { timeoutMs: REMOVAL_TIMEOUT_MS })
   }
 
   /** La serie reste ; la saison n'est plus cherchee et quitte les demandes. */
   async removeSeason(mediaId: number, season: number, opts: { deleteFiles?: boolean } = {}): Promise<void> {
-    await this.call('DELETE', `/media/${mediaId}/seasons/${season}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`)
+    await this.call('DELETE', `/media/${mediaId}/seasons/${season}?deleteFiles=${opts.deleteFiles ? 'true' : 'false'}`, { timeoutMs: REMOVAL_TIMEOUT_MS })
   }
 
   /** Ajoute le titre a la bibliotheque sans rien chercher : la recherche interactive choisira. */
@@ -306,6 +360,49 @@ export class SorraaService {
     const q = new URLSearchParams({ mediaId: String(mediaId), limit: '200' })
     const page = await this.call<{ items: SorraaGrab[] }>('GET', `/grabs?${q}`)
     return page.items ?? []
+  }
+
+  /**
+   * La file de sorraa, tous titres confondus : ce qui se telecharge, attend son import, s'importe
+   * ou dont l'import a echoue. Un sorraa d'avant l'onglet `queue` ne rend que ce qui se telecharge.
+   */
+  async listQueueGrabs(): Promise<SorraaGrab[]> {
+    try {
+      const page = await this.call<{ items: SorraaGrab[] }>('GET', '/grabs?tab=queue&limit=200')
+      return page.items ?? []
+    } catch (e) {
+      if (!(e instanceof SorraaError) || e.status !== 400) throw e
+    }
+    return this.listActiveGrabs()
+  }
+
+  /**
+   * Demande a sorraa de suivre un telechargement de pres : pendant une minute il interroge le
+   * client a chaque passe (5 s), quel que soit le statut. Sans cela, un telechargement en file,
+   * en pause ou sans source n'est relu que toutes les deux minutes (ADR 0050 et 0054 de sorraa).
+   */
+  async watchGrab(grabId: number): Promise<SorraaGrab> {
+    return this.call<SorraaGrab>('GET', `/grabs/${grabId}?watch=true`, { timeoutMs: 5000 })
+  }
+
+  /**
+   * Remet en file l'import d'un telechargement termine ou d'un import echoue (`POST /grab-actions`,
+   * action `import`). sorraa repond tout de suite : l'import tourne ensuite a son tour, et le
+   * suivi le montre. `done` faux : sorraa dit pourquoi dans `problem`.
+   */
+  async retryImport(grabId: number): Promise<{ done: boolean; problem?: string }> {
+    const report = await this.call<{ results?: Array<{ grabId: number; done: boolean; problem?: { detail?: string; title?: string } }> }>(
+      'POST', '/grab-actions', { body: { action: 'import', grabIds: [grabId] }, timeoutMs: 15_000 },
+    )
+    const result = report.results?.[0]
+    if (!result) return { done: false }
+    return { done: result.done, problem: result.problem?.detail || result.problem?.title }
+  }
+
+  /** Les films, saisons et episodes d'un titre : dit de quoi parle le `unitId` d'un telechargement. */
+  async getMediaUnits(mediaId: number): Promise<SorraaUnit[]> {
+    const media = await this.call<{ units?: SorraaUnit[] }>('GET', `/media/${mediaId}`)
+    return media.units ?? []
   }
 }
 

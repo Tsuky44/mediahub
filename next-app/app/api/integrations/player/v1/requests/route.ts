@@ -1,15 +1,27 @@
 import { NextResponse } from 'next/server'
-import { and, desc, eq, inArray, lt } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm'
 import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
-import { apiError, authenticate, availabilityOf, parseMediaType, serializeRequest } from '@/lib/integrations/player-v1'
+import { apiError, arrivalOf, authenticate, availabilityOf, parseMediaType, requestPoster, serializeRequest, transferOf } from '@/lib/integrations/player-v1'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { createMediaRequest, type CreateMediaRequestBody } from '@/lib/services/media-requests'
+import { requesterNameOf } from '@/lib/services/request-owner'
 
 export const dynamic = 'force-dynamic'
 
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 100
+
+/**
+ * Les demandes du compte presente (`ownsRequest`, cote requete) : celles de son compte MediaHub, et
+ * celles faites sous son nom sans compte. Undefined quand rien ne le designe.
+ */
+function ownedBy(userId: number | null, name: string | null | undefined) {
+  const known = requesterNameOf(name)
+  const byName = known ? and(isNull(mediaRequests.userId), eq(mediaRequests.requesterName, known)) : undefined
+  if (userId === null) return byName
+  return byName ? or(eq(mediaRequests.userId, userId), byName) : eq(mediaRequests.userId, userId)
+}
 
 /**
  * Liste des demandes, la plus recente d'abord.
@@ -30,10 +42,12 @@ export async function GET(request: Request) {
     return apiError(403, 'Forbidden')
   }
 
-  if (scope === 'mine' && auth.userId === null) return NextResponse.json({ requests: [], nextBefore: null })
-
   const conditions = []
-  if (scope === 'mine' && auth.userId !== null) conditions.push(eq(mediaRequests.userId, auth.userId))
+  if (scope === 'mine') {
+    const own = ownedBy(auth.userId, auth.user.name)
+    if (!own) return NextResponse.json({ requests: [], nextBefore: null })
+    conditions.push(own)
+  }
   if (Number.isInteger(before) && before > 0) conditions.push(lt(mediaRequests.id, before))
   const mediaType = parseMediaType(params.get('type'))
   if (mediaType) conditions.push(eq(mediaRequests.mediaType, mediaType))
@@ -44,9 +58,14 @@ export async function GET(request: Request) {
     .limit(limit + 1)
 
   const page = rows.slice(0, limit)
-  const requests = await Promise.all(page.map(async (row) =>
-    serializeRequest(row, { availability: row.status < 4 ? await availabilityOf(row) : null, withRequester: scope === 'all' }),
-  ))
+  // Les affiches manquantes partent avant les disponibilites : celles qui arrivent pendant leur
+  // lecture sont deja dans cette reponse, sans qu'elle attende les autres.
+  page.forEach(requestPoster)
+  const requests = await Promise.all(page.map(async (row) => {
+    const availability = row.status < 4 ? await availabilityOf(row) : null
+    const [transfer, arrived] = await Promise.all([transferOf(row, availability), arrivalOf(row)])
+    return serializeRequest(row, { availability, transfer, arrived, withRequester: scope === 'all' })
+  }))
 
   return NextResponse.json({
     requests,

@@ -148,7 +148,7 @@ export function isOnyxAdmin(user: Pick<OnyxUser, 'is_owner' | 'permissions'>) {
 export class OnyxDirectory {
   constructor(readonly baseUrl: string, private readonly apiKey: string) {}
 
-  private async request<T>(method: 'GET' | 'PUT' | 'DELETE', path: string, body?: unknown, playerId?: string): Promise<T> {
+  private async request<T>(method: 'GET' | 'PUT' | 'POST' | 'DELETE', path: string, body?: unknown, playerId?: string): Promise<T> {
     let res: Response
     try {
       res = await fetch(`${this.baseUrl}${BASE}${path}`, {
@@ -201,6 +201,15 @@ export class OnyxDirectory {
     return this.request<OnyxLibraryCounts>('GET', '/counts')
   }
 
+  /**
+   * Ce que la bibliothèque détient des titres nommés, tout ou rien (500 au plus). Corps brut :
+   * `parseHoldings` (request-reconcile-rules.ts) le vérifie en entier, une suppression en dépend.
+   * Un Onyx plus ancien répond 404.
+   */
+  holdings(asked: { movies: number[]; shows: number[] }): Promise<unknown> {
+    return this.request<unknown>('POST', '/holdings', asked)
+  }
+
   /** Films et séries avec leur taille et leur dernière lecture (gestionnaire de stockage) */
   storage() {
     return this.request<OnyxStorageList>('GET', '/storage')
@@ -241,6 +250,22 @@ export class OnyxDirectory {
         .sort((a, b) => a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' }))
     })
   }
+}
+
+/**
+ * Film ou série de la bibliothèque Onyx, par son id Onyx ou par son id TMDB (avec la progression du
+ * compte Onyx `playerId`). Null si Onyx n'est pas configuré ou n'a pas le titre.
+ */
+export async function findOnyxLibraryItem(
+  target: { id: number } | { tmdbId: number; mediaType: 'movie' | 'tv' },
+  playerId?: string | null
+): Promise<OnyxLibraryItem | null> {
+  const directory = await getOnyxDirectory()
+  if (!directory) return null
+  const items = await directory.listLibrary(playerId)
+  if ('id' in target) return items.find((i) => i.id === target.id) ?? null
+  const type = target.mediaType === 'movie' ? 'movie' : 'show'
+  return items.find((i) => i.type === type && i.tmdb_id === target.tmdbId) ?? null
 }
 
 /** Client d'Onyx, ou null sans adresse Onyx ou sans clé d'intégration. */

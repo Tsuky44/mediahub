@@ -22,6 +22,8 @@ export interface MediaAvailability {
     /** Progression du telechargement, 0 a 1 (sorraa) */
     progress?: number;
     etaSeconds?: number;
+    /** Le gestionnaire n'a pas répondu : `unknown` ne dit alors pas qu'il ignore le titre. */
+    unreachable?: boolean;
 }
 
 /** Champs de date renvoyés par l'API Radarr (film) et Sonarr (série, saison). */
@@ -192,7 +194,7 @@ export async function getArrAvailability(tmdbId: number, mediaType: 'movie' | 't
             return { status: 'unknown' as MediaStatus, available: false }
         } catch (e) {
             console.error(`[MediaStatus] Error checking availability for ${mediaType}/${tmdbId}:`, e)
-            return { status: 'unknown' as MediaStatus, available: false }
+            return { status: 'unknown' as MediaStatus, available: false, unreachable: true }
         }
 }
 
@@ -204,7 +206,7 @@ export async function getMediaAvailability(tmdbId: number, mediaType: 'movie' | 
             return await (await getDownloadManager(mediaType)).getAvailability(tmdbId, mediaType)
         } catch (e) {
             console.error(`[MediaStatus] Error checking availability for ${mediaType}/${tmdbId}:`, e)
-            return { status: 'unknown' as MediaStatus, available: false }
+            return { status: 'unknown' as MediaStatus, available: false, unreachable: true }
         }
     }
 
