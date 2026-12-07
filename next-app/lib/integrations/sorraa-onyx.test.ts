@@ -1,11 +1,13 @@
 /**
  * Tests du relais sorraa -> Onyx : npx tsx lib/integrations/sorraa-onyx.test.ts
- * Formats attendus : project playeur/contract/mediahub/event_media_renamed.json (ADR 0038 de sorraa).
+ * Formats attendus : project playeur/contract/mediahub/event_media_renamed.json (ADR 0069 de sorraa).
  */
 import assert from 'node:assert/strict'
 import {
+  ONYX_MAX_IMPORT_PATHS,
   onyxImportedFromImport,
-  onyxImportedFromRename,
+  onyxImportedFromRenames,
+  resolveRenames,
   resolveSorraaPath,
   type SorraaPathResolver,
   type SorraaWebhookPayload,
@@ -49,16 +51,14 @@ async function main() {
         { ...base, event: 'imported', media: { id: 2, kind: 'movie', tmdbId: 603, title: 'Matrix' } }, undefined)
       assert.deepEqual(data, { tmdbId: 603, mediaType: 'movie', paths: [], settled: true })
     }],
-    ['renamed : media.imported avec previousPaths, comme event_media_renamed.json', async () => {
+    ["renamed d'un seul fichier au premier niveau : comme event_media_renamed.json", async () => {
       const payload: SorraaWebhookPayload = {
         ...base, event: 'renamed', media: { ...blueBox, episodeGroupId: GROUP },
         unit: { id: 30, kind: 'episode', season: 2, episode: 5 },
         path: 'Blue Box/Season 02/Blue Box - S02E05 - Le 26 août WEB-DL-1080p.mkv',
         previousPath: 'Blue Box/Season 01/Blue Box - S01E30 - Le 26 août WEB-DL-1080p.mkv',
       }
-      const path = await resolveSorraaPath(9, payload.absolutePath, payload.path, resolver)
-      const previous = await resolveSorraaPath(9, payload.previousAbsolutePath, payload.previousPath, resolver)
-      assert.deepEqual(onyxImportedFromRename(payload, path, previous), {
+      assert.deepEqual(onyxImportedFromRenames(payload, await resolveRenames(payload, resolver)), [{
         tmdbId: 207347,
         mediaType: 'tv',
         seasons: [2],
@@ -66,7 +66,50 @@ async function main() {
         episodeGroupId: GROUP,
         paths: ['/series/Blue Box/Season 02/Blue Box - S02E05 - Le 26 août WEB-DL-1080p.mkv'],
         previousPaths: ['/series/Blue Box/Season 01/Blue Box - S01E30 - Le 26 août WEB-DL-1080p.mkv'],
-      })
+      }])
+    }],
+    ['renamed de plusieurs fichiers : la liste renames, sans premier niveau', async () => {
+      const payload: SorraaWebhookPayload = {
+        ...base, event: 'renamed', message: '3 files', media: { ...blueBox, episodeGroupId: GROUP },
+        renames: [
+          { path: 'Blue Box/Season 01/S01E25.mkv', previousPath: 'Blue Box/Season 1/S01E25.mkv', unit: { id: 25, kind: 'episode', season: 1, episode: 25 } },
+          { path: 'Blue Box/Season 02/S02E01.mkv', previousPath: 'Blue Box/Season 01/S01E26.mkv', unit: { id: 26, kind: 'episode', season: 2, episode: 1 } },
+          {
+            path: 'Blue Box/Season 02/S02E02.mkv', absolutePath: '/mnt/series/Blue Box/Season 02/S02E02.mkv',
+            previousPath: 'Blue Box/Season 01/S01E27.mkv', previousAbsolutePath: '/mnt/series/Blue Box/Season 01/S01E27.mkv',
+            unit: { id: 27, kind: 'episode', season: 2, episode: 2 },
+          },
+        ],
+      }
+      assert.deepEqual(onyxImportedFromRenames(payload, await resolveRenames(payload, resolver)), [{
+        tmdbId: 207347,
+        mediaType: 'tv',
+        seasons: [1, 2],
+        settled: true,
+        episodeGroupId: GROUP,
+        paths: ['/series/Blue Box/Season 01/S01E25.mkv', '/series/Blue Box/Season 02/S02E01.mkv', '/mnt/series/Blue Box/Season 02/S02E02.mkv'],
+        previousPaths: ['/series/Blue Box/Season 1/S01E25.mkv', '/series/Blue Box/Season 01/S01E26.mkv', '/mnt/series/Blue Box/Season 01/S01E27.mkv'],
+      }])
+    }],
+    ['renamed de plus de 100 fichiers : un media.imported par tranche de 100', async () => {
+      const renames = Array.from({ length: 234 }, (_, i) => ({
+        absolutePath: `/series/S/Season 02/E${i}.mkv`,
+        previousAbsolutePath: `/series/S/Season 01/E${i}.mkv`,
+        unit: { id: i, kind: 'episode', season: i < 150 ? 1 : 2, episode: i },
+      }))
+      const payload: SorraaWebhookPayload = { ...base, event: 'renamed', media: { ...blueBox, episodeGroupId: '' }, renames }
+      const events = onyxImportedFromRenames(payload, await resolveRenames(payload, failing))
+      assert.equal(ONYX_MAX_IMPORT_PATHS, 100)
+      assert.deepEqual(events.map((e) => e.paths.length), [100, 100, 34])
+      assert.deepEqual(events.map((e) => e.previousPaths?.length), [100, 100, 34])
+      assert.deepEqual(events.map((e) => e.seasons), [[1], [1, 2], [2]])
+      for (const e of events) {
+        assert.equal(e.episodeGroupId, '')
+        assert.equal(e.settled, true)
+        assert.equal(e.tmdbId, 207347)
+      }
+      assert.deepEqual(events.flatMap((e) => e.paths), renames.map((r) => r.absolutePath))
+      assert.deepEqual(events.flatMap((e) => e.previousPaths), renames.map((r) => r.previousAbsolutePath))
     }],
     ['renamed avec chemins absolus : pas de resolution', async () => {
       let called = false
@@ -81,9 +124,15 @@ async function main() {
       assert.equal(warned, true)
       assert.equal(await resolveSorraaPath(9, undefined, undefined, resolver), undefined)
     }],
-    ['renamed sans ancien chemin : pas de previousPaths', () => {
-      const data = onyxImportedFromRename({ ...base, event: 'renamed', media: blueBox }, '/series/x.mkv', undefined)
+    ["renamed sans renames ni chemin (evenement d'avant la liste) : rien a relayer", async () => {
+      const payload: SorraaWebhookPayload = { ...base, event: 'renamed', message: '34 files', media: { ...blueBox, episodeGroupId: GROUP } }
+      assert.deepEqual(onyxImportedFromRenames(payload, await resolveRenames(payload, resolver)), [])
+    }],
+    ['renamed sans ancien chemin ni groupe : ni previousPaths, ni episodeGroupId', async () => {
+      const payload: SorraaWebhookPayload = { ...base, event: 'renamed', media: blueBox, absolutePath: '/series/x.mkv' }
+      const [data] = onyxImportedFromRenames(payload, await resolveRenames(payload, resolver))
       assert.ok(!('previousPaths' in data) && !('episodeGroupId' in data) && !('seasons' in data))
+      assert.deepEqual(data.paths, ['/series/x.mkv'])
       assert.equal(data.settled, true)
     }],
   ]
