@@ -1,5 +1,7 @@
-import { getSorraaService, SorraaError, toSorraaKind, type SorraaAvailability, type SorraaGrab, type SorraaRequest, type SorraaRequestState } from '@/lib/services/sorraa'
-import { cache } from '@/lib/cache'
+import { getSorraaService, SorraaError, toSorraaKind, type SorraaAvailability, type SorraaGrab, type SorraaRequest, type SorraaRequestState, type SorraaUnit } from '@/lib/services/sorraa'
+import { cache, remember } from '@/lib/cache'
+import { dueForWatch, finishedFromGrabs, noteDownloaded, summariseFinished, summariseTransfers, transfersFromGrabs, WATCH_FORGET_MS, type ArrivalSummary, type FinishedTransfer, type TransferSummary } from './transfer'
+import { requestTimesFor } from './request-times'
 import type { DownloadStatus, ImportInfo } from '@/app/dashboard/media/[id]/download-status-actions'
 import type { MediaAvailability, MediaStatus } from '@/lib/services/media-status'
 import type { AddRequestInput, AddRequestOutcome, DownloadManager } from './types'
@@ -55,6 +57,7 @@ export class SorraaDownloadManager implements DownloadManager {
         data: request,
         externalId: `sorraa:${request.id}`,
         allSeasons: request.seasons?.map((s) => s.number),
+        existing,
       }
     } catch (e) {
       if (e instanceof SorraaError) {
@@ -109,7 +112,10 @@ export class SorraaDownloadManager implements DownloadManager {
     }
   }
 
-  /** Etat du telechargement pour la barre de progression et la fenetre de statut. */
+  /**
+   * Etat du telechargement pour la barre de progression et la fenetre de statut : une entree
+   * par release (`transfers`), et le resume d'avant pour les clients qui ne lisent que lui.
+   */
   async getDownloadStatus(tmdbId: number, mediaType: 'movie' | 'tv', title?: string): Promise<DownloadStatus | null> {
     const sorraa = await getSorraaService()
     if (!sorraa) return null
@@ -117,44 +123,165 @@ export class SorraaDownloadManager implements DownloadManager {
     if (!availability?.inLibrary) return null
 
     const all = availability.mediaId ? await sorraa.listGrabs(availability.mediaId).catch(() => []) : []
+    keepWatching(sorraa, all)
+    noteDownloaded(all, downloadedAt, Date.now())
+    const units = availability.mediaId && mediaType === 'tv' && all.some((g) => g.unitId)
+      ? await unitsOf(sorraa, availability.mediaId)
+      : []
+    const transfers = transfersFromGrabs(all, units)
     const imports = importsFromGrabs(all)
-    if (availability.progress === undefined && imports.length === 0) return null
+    const mediaTitle = title || availability.title || ''
+    const finished = await finishedOf(all, units, tmdbId, mediaType)
 
-    // Un import en cours : sorraa dit ou il en est, comme dans son interface.
-    if (availability.progress === undefined) {
+    if (transfers.length === 0) {
+      if (finished.length > 0) {
+        return {
+          isDownloading: false,
+          progress: 100,
+          timeleft: '',
+          status: 'Downloaded',
+          title: mediaTitle,
+          releaseTitle: finished[0].releaseName,
+          size: '',
+          sizeLeft: '',
+          finished,
+        }
+      }
+      // sorraa dit qu'un telechargement est en route mais ses grabs n'ont pas pu etre lus.
+      if (availability.progress === undefined) return null
       return {
-        isDownloading: false,
-        progress: 100,
-        timeleft: '',
-        status: 'Importing',
-        title: title || availability.title || '',
-        releaseTitle: imports[0].releaseName,
+        isDownloading: true,
+        progress: Math.round(availability.progress * 1000) / 10,
+        timeleft: availability.etaSeconds !== undefined ? formatDuration(availability.etaSeconds) : '',
+        status: 'Downloading',
+        title: mediaTitle,
         size: '',
         sizeLeft: '',
-        imports,
       }
     }
 
-    const grabs = all.filter((g) => ACTIVE_GRAB_STATUSES.has(g.status))
-    const first = grabs[0]
-    const sizeLeft = grabs.reduce((sum, g) => sum + (g.sizeLeft || 0), 0)
-    const speed = grabs.reduce((sum, g) => sum + (g.speed || 0), 0)
+    // Le resume ne compte que ce qui est encore chez le client : un telechargement termine qui
+    // attend son import donnait une barre « 100 % » sans titre ni vitesse.
+    const downloading = transfers.filter((t) => t.step === 'download' && t.state !== 'failed')
+    const size = downloading.reduce((sum, t) => sum + t.download.size, 0)
+    const sizeLeft = downloading.reduce((sum, t) => sum + t.download.sizeLeft, 0)
+    const speed = downloading.reduce((sum, t) => sum + t.download.speed, 0)
+    const eta = Math.max(0, ...downloading.map((t) => t.download.etaSeconds ?? 0))
+    const weight = downloading.reduce((sum, t) => sum + Math.max(t.download.size, 1), 0)
+    const done = downloading.reduce((sum, t) => sum + Math.max(t.download.size, 1) * t.download.progress, 0)
+    const isDownloading = downloading.length > 0
+
     return {
-      isDownloading: true,
-      progress: Math.round(availability.progress * 1000) / 10,
-      timeleft: availability.etaSeconds !== undefined ? formatDuration(availability.etaSeconds) : '',
-      status: 'downloading',
-      title: title || availability.title || '',
-      releaseTitle: first?.releaseName,
-      size: '',
+      isDownloading,
+      progress: isDownloading ? Math.round((done / weight) * 10) / 10 : 100,
+      timeleft: eta > 0 ? formatDuration(eta) : '',
+      status: isDownloading ? 'Downloading' : transfers.every((t) => t.state === 'failed') ? 'Failed' : 'Importing',
+      title: mediaTitle,
+      releaseTitle: (downloading[0] ?? transfers[0]).releaseName,
+      size: size ? formatBytes(size) : '',
       sizeLeft: sizeLeft ? formatBytes(sizeLeft) : '',
       speed: speed ? `${formatBytes(speed)}/s` : undefined,
       ...(imports.length > 0 ? { imports } : {}),
+      transfers,
+      ...(finished.length > 0 ? { finished } : {}),
     }
+  }
+
+  /**
+   * Le suivi resume de chaque titre en route, par identifiant de media sorraa : un seul appel
+   * pour toute une liste de demandes, garde 3 secondes.
+   */
+  async getTransferSummaries(): Promise<Map<number, TransferSummary>> {
+    const sorraa = await getSorraaService()
+    if (!sorraa) return new Map()
+    return remember('sorraa_transfer_summaries', 3000, async () => {
+      const queue = await sorraa.listQueueGrabs()
+      keepWatching(sorraa, queue)
+      noteDownloaded(queue, downloadedAt, Date.now())
+      const byMedia = new Map<number, SorraaGrab[]>()
+      for (const grab of queue) {
+        byMedia.set(grab.mediaId, [...(byMedia.get(grab.mediaId) ?? []), grab])
+      }
+      const summaries = new Map<number, TransferSummary>()
+      for (const [mediaId, grabs] of byMedia) {
+        const summary = summariseTransfers(transfersFromGrabs(grabs))
+        if (summary) summaries.set(mediaId, summary)
+      }
+      return summaries
+    })
+  }
+
+  /**
+   * Ce qui est arrive d'un titre depuis moins de dix heures, resume pour une ligne de liste : les
+   * memes releases et le meme recap que `finished` de la fiche. Garde 30 secondes ; le webhook de
+   * sorraa l'oublie des qu'il annonce du neuf pour le titre (`arrivalCacheKey`).
+   */
+  async getArrivalSummary(tmdbId: number, mediaType: 'movie' | 'tv'): Promise<ArrivalSummary | null> {
+    const sorraa = await getSorraaService()
+    if (!sorraa) return null
+    return remember(arrivalCacheKey(mediaType, tmdbId), 30_000, async () => {
+      const availability = await sorraa.getAvailability(toSorraaKind(mediaType), tmdbId)
+      if (!availability.inLibrary || !availability.mediaId) return null
+      const all = await sorraa.listGrabs(availability.mediaId)
+      noteDownloaded(all, downloadedAt, Date.now())
+      const units = mediaType === 'tv' && all.some((g) => g.unitId) ? await unitsOf(sorraa, availability.mediaId) : []
+      return summariseFinished(await finishedOf(all, units, tmdbId, mediaType))
+    })
   }
 }
 
-const ACTIVE_GRAB_STATUSES = new Set(['sent', 'queued', 'downloading', 'paused', 'stalled'])
+/** La cle sous laquelle le resume d'arrivee d'un titre est garde (`getArrivalSummary`). */
+export const arrivalCacheKey = (mediaType: 'movie' | 'tv', tmdbId: number | string) => `sorraa_arrival_${mediaType}_${tmdbId}`
+
+type Sorraa = NonNullable<Awaited<ReturnType<typeof getSorraaService>>>
+
+/** Quand chaque telechargement a ete confie pour la derniere fois au suivi rapproche de sorraa. */
+const watchedAt = new Map<number, number>()
+
+/**
+ * Quand chaque telechargement s'est termine, note au passage (`noteDownloaded`). En memoire : un
+ * redemarrage de MediaHub l'oublie, et le recap d'une release arrivee ne dit alors plus que le
+ * temps du telechargement et de l'import ensemble.
+ */
+const downloadedAt = new Map<number, number>()
+
+/**
+ * Tant que quelqu'un regarde (la fiche de MediaHub, Onyx, une liste de demandes), sorraa suit de
+ * pres ce qui est encore chez le client de telechargement. Sinon il ne relit un telechargement en
+ * file, en pause ou sans source que toutes les deux minutes : un film qui demarrait sans source
+ * restait affiche « bloque, 0 % » jusqu'a la fin, alors qu'il etait arrive.
+ *
+ * Le suivi dure une minute chez sorraa et se renouvelle ici toutes les vingt secondes au plus par
+ * telechargement. L'appel part sans etre attendu : c'est la lecture suivante qui en profite.
+ */
+function keepWatching(sorraa: Sorraa, grabs: SorraaGrab[], now: number = Date.now()): void {
+  for (const [id, at] of watchedAt) {
+    if (now - at > WATCH_FORGET_MS) watchedAt.delete(id)
+  }
+  for (const grab of dueForWatch(grabs, watchedAt, now)) {
+    watchedAt.set(grab.id, now)
+    sorraa.watchGrab(grab.id).catch(() => {
+      // Echec sans consequence : le prochain sondage redemandera le suivi.
+      watchedAt.delete(grab.id)
+    })
+  }
+}
+
+/**
+ * Ce qui est arrive depuis peu, avec le temps mis a chaque etape : la fiche et la liste des
+ * demandes lisent le meme. La demande n'est cherchee en base que s'il y a quelque chose a raconter.
+ */
+async function finishedOf(all: SorraaGrab[], units: SorraaUnit[], tmdbId: number, mediaType: 'movie' | 'tv'): Promise<FinishedTransfer[]> {
+  const finished = finishedFromGrabs(all, units, { downloadedAt })
+  if (finished.length === 0) return finished
+  const requestedAt = await requestTimesFor(tmdbId, mediaType).catch(() => undefined)
+  return requestedAt ? finishedFromGrabs(all, units, { downloadedAt, requestedAt }) : finished
+}
+
+/** Les unites d'un titre changent rarement : dix minutes, pour ne pas les relire a chaque sondage. */
+async function unitsOf(sorraa: Sorraa, mediaId: number): Promise<SorraaUnit[]> {
+  return remember(`sorraa_units_${mediaId}`, 10 * 60 * 1000, () => sorraa.getMediaUnits(mediaId)).catch(() => [])
+}
 
 /** Les imports a montrer : un telechargement termine dont l'import tourne ou a echoue. */
 export function importsFromGrabs(grabs: SorraaGrab[]): ImportInfo[] {
@@ -192,6 +319,9 @@ function formatDuration(seconds: number): string {
 }
 
 function formatBytes(bytes: number): string {
+  // Zero octet : le logarithme n'existe pas, et la carte d'un import qui n'avait encore rien
+  // copie affichait « NaN undefined ».
+  if (!(bytes > 0)) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
   return `${parseFloat((bytes / Math.pow(1024, i)).toFixed(2))} ${units[i]}`

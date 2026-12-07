@@ -4,6 +4,7 @@ import { getCurrentUser, getTmdbServiceForUser, getRadarrServiceForUser, getSona
 import { getRadarrService } from '@/lib/services/radarr'
 import { getSonarrService } from '@/lib/services/sonarr'
 import { getTmdbService } from '@/lib/services/tmdb'
+import { usablePosterPath } from '@/lib/services/poster-filler'
 import { db } from '@/lib/db/drizzle'
 import { users, mediaRequests } from '@/lib/db/schema'
 import { eq, and, sql } from 'drizzle-orm'
@@ -70,7 +71,7 @@ export async function forceSyncRequests() {
                         metadata: JSON.stringify({
                             year: movie.year,
                             overview: movie.overview,
-                            posterPath: posterPath
+                            posterPath: usablePosterPath(posterPath)
                         })
                     })
                     importedCount++
@@ -168,7 +169,7 @@ export async function forceSyncRequests() {
                             metadata: JSON.stringify({
                                 year: series.year,
                                 overview: series.overview,
-                                posterPath: posterPath,
+                                posterPath: usablePosterPath(posterPath),
                                 seasons: missingSeasons
                             })
                         })

@@ -54,6 +54,7 @@ const initialFormData: SettingsFormData = {
   unraid_url: '',
   unraid_api_key: '',
   request_all_seasons_enabled: false,
+  request_reconcile_enabled: true,
   webhook_sonarr_secret: '',
   webhook_radarr_secret: '',
   webhook_sorraa_secret: '',
@@ -100,6 +101,7 @@ export function useSettingsForm(settings: Partial<SettingsFormData>) {
         'auth_onyx_auto_create',
         'auth_local_enabled',
         'request_all_seasons_enabled',
+        'request_reconcile_enabled',
       ]
 
       booleanFields.forEach(field => {

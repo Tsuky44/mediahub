@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server'
 import { apiError, authenticate, parseId, parseMediaType, serializeAvailability } from '@/lib/integrations/player-v1'
-import { getMediaAvailability } from '@/lib/services/media-status'
+import { requestedKey, withRequested } from '@/lib/integrations/requested-availability'
+import { requestedFor } from '@/lib/integrations/requested-titles'
+import { getMediaAvailability, type MediaAvailability } from '@/lib/services/media-status'
 import { getDownloadManager } from '@/lib/download-managers'
 import type { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
 
 export const dynamic = 'force-dynamic'
 
 const MAX_ITEMS = 100
+
+const UNREACHABLE: MediaAvailability = { status: 'unknown', available: false, unreachable: true }
 
 /** Disponibilite de plusieurs titres d'un coup : { items: [{ tmdbId, mediaType }] }. */
 export async function POST(request: Request) {
@@ -30,17 +34,16 @@ export async function POST(request: Request) {
     }
   }
 
-  const results = await Promise.all(body.items.map(async (item) => {
-    const tmdbId = parseId(String(item?.tmdbId))
-    const mediaType = parseMediaType(item?.mediaType)
-    if (!tmdbId || !mediaType) return null
-    const availability = await getMediaAvailability(tmdbId, mediaType).catch(() => null)
+  // Ce qui est demande de ces titres : une requete pour tout le lot, jamais une par carte
+  const requested = await requestedFor(request, valid)
+  const results = await Promise.all(valid.map(async ({ tmdbId, mediaType }) => {
+    const availability = await getMediaAvailability(tmdbId, mediaType).catch(() => UNREACHABLE)
     return {
       tmdbId,
       mediaType,
-      ...(availability ? serializeAvailability(availability) : { status: 'unknown', available: false, awaitingRelease: false, waiting: null, expectedReleaseDate: null, seasons: [] }),
+      ...serializeAvailability(withRequested(availability, requested.get(requestedKey(mediaType, tmdbId)))),
     }
   }))
 
-  return NextResponse.json({ results: results.filter((item) => item !== null) })
+  return NextResponse.json({ results })
 }

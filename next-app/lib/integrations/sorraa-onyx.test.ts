@@ -28,7 +28,7 @@ async function main() {
         absolutePath: '/series/Blue Box/Season 02/Blue Box - S02E05.mkv',
       }
       assert.deepEqual(onyxImportedFromImport(payload, payload.absolutePath), {
-        tmdbId: 207347, mediaType: 'tv', episodeGroupId: GROUP,
+        tmdbId: 207347, mediaType: 'tv', settled: true, episodeGroupId: GROUP,
         paths: ['/series/Blue Box/Season 02/Blue Box - S02E05.mkv'],
       })
     }],
@@ -41,12 +41,13 @@ async function main() {
     ['imported sans episodeGroupId (sorraa ancien) : pas de cle', () => {
       const data = onyxImportedFromImport({ ...base, event: 'imported', media: blueBox }, '/series/x.mkv')
       assert.ok(!('episodeGroupId' in data))
-      assert.ok(!('settled' in data) && !('previousPaths' in data))
+      assert.ok(!('previousPaths' in data))
+      assert.equal(data.settled, true)
     }],
     ['imported d\'un film : ni groupe ni saisons', () => {
       const data = onyxImportedFromImport(
         { ...base, event: 'imported', media: { id: 2, kind: 'movie', tmdbId: 603, title: 'Matrix' } }, undefined)
-      assert.deepEqual(data, { tmdbId: 603, mediaType: 'movie', paths: [] })
+      assert.deepEqual(data, { tmdbId: 603, mediaType: 'movie', paths: [], settled: true })
     }],
     ['renamed : media.imported avec previousPaths, comme event_media_renamed.json', async () => {
       const payload: SorraaWebhookPayload = {

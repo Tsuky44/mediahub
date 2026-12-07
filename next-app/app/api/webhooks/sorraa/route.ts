@@ -1,7 +1,7 @@
 /**
  * Webhook sorraa : memes statuts et notifications que Radarr/Sonarr.
  * Evenements : grabbed, imported, upgraded, renamed, download_failed, import_failed,
- * request_changed, health_degraded, health_restored, test.
+ * request_changed, deleted, health_degraded, health_restored, test.
  * imported / upgraded / renamed sont relayes a Onyx en `media.imported` (lib/integrations/sorraa-onyx.ts).
  * Authentification : signature HMAC-SHA256 (X-Sorraa-Signature), secret `webhook_sorraa_secret`.
  */
@@ -14,7 +14,7 @@ import { NOTIFICATION_EVENTS } from '@/lib/notifications-v2/types'
 import { notifyOnyx } from '@/lib/integrations/onyx-webhook'
 import { emitRequestStatus } from '@/lib/integrations/player-v1'
 import { verifySorraaDelivery } from '@/lib/webhooks/verify-sorraa'
-import { mergeRequests, stateToRequestStatus } from '@/lib/download-managers/sorraa'
+import { arrivalCacheKey, mergeRequests, SorraaDownloadManager, stateToRequestStatus } from '@/lib/download-managers/sorraa'
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
 import {
   onyxImportedFromImport,
@@ -24,6 +24,8 @@ import {
   type SorraaWebhookPayload,
 } from '@/lib/integrations/sorraa-onyx'
 import { logger } from '@/lib/logger'
+import { forget } from '@/lib/cache'
+import { logAction } from '@/lib/audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -90,6 +92,26 @@ export async function POST(req: NextRequest) {
     const mediaType: 'movie' | 'tv' = media.kind === 'series' ? 'tv' : 'movie'
     const tmdbId = String(media.tmdbId)
     const season = payload.unit?.season
+
+    // sorraa vient de dire que quelque chose a bouge pour ce titre : le statut garde 60 s
+    // (getMediaAvailability) est perime. Sans cela Onyx, prevenu juste apres, relisait encore
+    // « en cours » pour un film deja importe.
+    forget(`media_availability_${mediaType}_${tmdbId}`)
+    // De meme pour le resume de ce qui est arrive, que la liste des demandes garde 30 s : relu
+    // tout de suite, sans etre attendu, il est pret quand Onyx, prevenu du nouveau statut, relit
+    // ses demandes.
+    forget(arrivalCacheKey(mediaType, tmdbId))
+    if (event === 'imported' || event === 'upgraded' || event === 'request_changed') {
+      new SorraaDownloadManager().getArrivalSummary(media.tmdbId, mediaType).catch((e) => {
+        logger.warn('[SorraaWebhook] Resume d’arrivee illisible:', (e as Error).message)
+      })
+    }
+
+    // sorraa oublie tout d'un titre qu'on lui retire, et son /events avec : cette trace est la seule
+    // qui dise au rapprochement des demandes que quelqu'un l'a retire expres, et de ne pas le renvoyer.
+    if (event === 'deleted') {
+      await logAction(null, 'SORRAA_MEDIA_DELETED', 'Media', tmdbId, { mediaType, title: media.title, season, message: payload.message })
+    }
 
     // Un renommage deplace un fichier deja la : les demandes n'ont rien a apprendre de lui
     if (event !== 'renamed') await syncRequestStatuses(payload, mediaType, tmdbId)

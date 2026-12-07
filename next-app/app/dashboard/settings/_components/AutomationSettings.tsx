@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { KeyRound, Copy, Check, RefreshCw } from 'lucide-react'
 import { ArrSection } from './automation-settings/ArrSection'
-import { SectionHeader } from './SharedComponents'
+import { ManagerSwitch, getManagerMode } from './automation-settings/ManagerSwitch'
+import { SorraaSection } from './automation-settings/SorraaSection'
+import { SectionHeader, SECTIONS_GRID, SECTION_WIDE } from './SharedComponents'
 import { SettingsFormData } from './types'
 
 interface Props {
     formData: SettingsFormData
-    updateField: (field: keyof SettingsFormData, value: string) => void
+    updateField: (field: keyof SettingsFormData, value: string | boolean) => void
     readOnly?: boolean
 }
 
@@ -31,6 +33,11 @@ export const AutomationSettings = ({ formData, updateField, readOnly }: Props) =
         setCopiedService(service)
         setTimeout(() => setCopiedService(null), 2000)
     }
+
+    // Gestionnaire choisi : seules ses sections sont affichées (une configuration mixte montre les deux)
+    const mode = getManagerMode(formData)
+    const showArr = mode !== 'sorraa'
+    const showSorraa = mode !== 'arr'
 
     const webhookServices = [
         {
@@ -55,10 +62,13 @@ export const AutomationSettings = ({ formData, updateField, readOnly }: Props) =
             endpoint: '/api/webhooks/sorraa',
             signed: true,
         },
-    ]
+    ].filter(service => (service.id === 'sorraa' ? showSorraa : showArr))
 
     return (
-        <div className="space-y-6">
+        <div className={SECTIONS_GRID}>
+            <ManagerSwitch formData={formData} updateField={updateField} readOnly={readOnly} />
+
+            {showArr && (
             <ArrSection
                 title="Radarr"
                 description="Automatisation des films"
@@ -69,7 +79,9 @@ export const AutomationSettings = ({ formData, updateField, readOnly }: Props) =
                 placeholder="http://localhost:7878"
                 readOnly={readOnly}
             />
+            )}
 
+            {showArr && (
             <ArrSection
                 title="Sonarr"
                 description="Automatisation des séries"
@@ -80,13 +92,16 @@ export const AutomationSettings = ({ formData, updateField, readOnly }: Props) =
                 placeholder="http://localhost:8989"
                 readOnly={readOnly}
             />
+            )}
+
+            {showSorraa && <SorraaSection formData={formData} updateField={updateField} readOnly={readOnly} />}
 
             {/* Section Webhooks Entrants sécurisés */}
-            <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-6 shadow-xl">
+            <div className={`rounded-2xl border border-white/5 bg-white/[0.02] p-4 sm:p-6 shadow-xl ${SECTION_WIDE}`}>
                 <SectionHeader 
                     icon={KeyRound} 
                     title="Authentification des Webhooks Entrants" 
-                    description="Génère des clés de sécurité pour authentifier les notifications envoyées par Sonarr et Radarr vers MediaHub." 
+                    description={`Génère des clés de sécurité pour authentifier les notifications envoyées par ${mode === 'sorraa' ? 'sorraa' : mode === 'arr' ? 'Sonarr et Radarr' : 'Sonarr, Radarr et sorraa'} vers MediaHub.`}
                 />
                 
                 <div className="space-y-6">

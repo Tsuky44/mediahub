@@ -150,6 +150,22 @@ export interface SonarrQueueItem {
   };
 }
 
+/** Résultat de /series/lookup : la série, ou la raison pour laquelle Sonarr ne l'a pas donnée */
+export type SonarrLookupResult =
+  | { series: SonarrSeries }
+  | { series: null; reason: string; /** Sonarr a répondu, sans aucune série */ notFound?: boolean }
+
+/** Cause d'un échec de /series/lookup, en clair : refus de Sonarr (statut et message) ou Sonarr injoignable */
+function describeLookupFailure(e: unknown): string {
+  const err = e as { response?: { status?: number; data?: unknown }; code?: string; message?: string }
+  if (err.response) {
+    const detail = (err.response.data as { message?: unknown } | null)?.message
+    return `Sonarr a refusé la recherche de la série (erreur ${err.response.status}${detail ? ` : ${String(detail).slice(0, 160)}` : ''})`
+  }
+  if (err.message?.startsWith('Circuit breaker')) return 'Sonarr ne répond plus, nouvel essai possible dans 30 secondes'
+  return `Sonarr ne répond pas (${err.code || err.message || 'erreur réseau'})`
+}
+
 export class SonarrService {
   private client: ReturnType<typeof createAxiosClient>
 
@@ -258,11 +274,15 @@ export class SonarrService {
     }, { memoryTtl: CACHE_TTL.API_STATIC, tags: ['sonarr-static'] })
   }
 
+  /** Toutes les series, ou l'erreur : pour qui ne peut pas confondre « aucune » et « pas de reponse ». */
+  async getSeriesOrThrow() {
+    const response = await this.getClient().get('/series')
+    return response.data as SonarrSeries[]
+  }
+
   async getSeries() {
-    const client = this.getClient()
     try {
-      const response = await client.get('/series')
-      return response.data as SonarrSeries[]
+      return await this.getSeriesOrThrow()
     } catch (e) {
       logger.error('[Sonarr] Failed to fetch series:', (e as Error).message)
       return []
@@ -331,20 +351,38 @@ export class SonarrService {
     }
   }
 
-  async lookupSeriesByTvdbId(tvdbId: number): Promise<SonarrSeries | null> {
+  /** Recherche d'une série par identifiant TVDB ; en cas d'échec, `reason` dit pourquoi (affichable tel quel) */
+  async lookupSeriesByTvdbId(tvdbId: number): Promise<SonarrLookupResult> {
     const client = this.getClient()
-    if (!client) return null
     try {
       const response = await client.get('/series/lookup', {
         params: { term: `tvdb:${tvdbId}` }
       })
       if (!response.data || response.data.length === 0) {
-        return null
+        logger.warn(`[Sonarr] /series/lookup ne renvoie aucune série pour tvdb:${tvdbId}`)
+        return { series: null, notFound: true, reason: `Sonarr ne trouve aucune série pour l'identifiant TVDB ${tvdbId}` }
       }
-      return response.data[0] as SonarrSeries
+      // Un corps qui n'est pas la liste JSON attendue (page d'un proxy, JSON tronqué) n'est pas une série
+      const series = Array.isArray(response.data) ? response.data[0] : null
+      if (!series || typeof series !== 'object') {
+        logger.error(`[Sonarr] Réponse inattendue de /series/lookup pour tvdb:${tvdbId} : ${JSON.stringify(response.data).slice(0, 200)}`)
+        const isPage = typeof response.data === 'string' && response.data.trimStart().startsWith('<')
+        return {
+          series: null,
+          reason: isPage
+            ? "L'adresse de Sonarr renvoie une page web au lieu de ses données (adresse ou proxy à vérifier dans les réglages)"
+            : 'Sonarr a renvoyé une réponse illisible à la recherche de la série',
+        }
+      }
+      if (!Array.isArray(series.seasons)) {
+        logger.warn(`[Sonarr] /series/lookup pour tvdb:${tvdbId} sans liste de saisons (champs reçus : ${Object.keys(series).join(', ').slice(0, 300)})`)
+        series.seasons = []
+      }
+      return { series: series as SonarrSeries }
     } catch (e) {
-      logger.error(`[Sonarr] Failed to lookup series metadata ${tvdbId}:`, (e as Error).message)
-      return null
+      const reason = describeLookupFailure(e)
+      logger.error(`[Sonarr] Failed to lookup series metadata ${tvdbId}: ${reason}`, (e as Error).message)
+      return { series: null, reason }
     }
   }
 
@@ -376,10 +414,11 @@ export class SonarrService {
     // Les écritures Sonarr (ajout + recherche) peuvent être lentes selon l'instance
     const writeTimeout = 60_000
     try {
-      const lookupSeries = await this.lookupSeriesByTvdbId(options.tvdbid)
-      if (!lookupSeries) {
-        return { success: false, message: 'Series not found in Sonarr lookup' }
+      const lookup = await this.lookupSeriesByTvdbId(options.tvdbid)
+      if (!lookup.series) {
+        return { success: false, message: lookup.reason }
       }
+      const lookupSeries = lookup.series
 
       let series: SonarrSeries | null = null
       if (lookupSeries.id && lookupSeries.id > 0) {
@@ -475,6 +514,8 @@ export class SonarrService {
       })
       return { success: true }
     } catch (e) {
+      // Deja partie : une premiere tentative, restee sans reponse, l'a supprimee.
+      if ((e as { response?: { status?: number } }).response?.status === 404) return { success: true }
       logger.error(`[Sonarr] Failed to delete series ${seriesId}:`, (e as Error).message)
       return { success: false, error: (e as Error).message }
     }

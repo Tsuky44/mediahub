@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 /**
  * Suivi d'un titre : le telechargement et l'import que montrent les widgets de
  * la fiche (Radarr/Sonarr ou sorraa). Meme source que l'interface, mise en
- * forme pour Onyx. `active` vaut false quand rien n'est en cours.
+ * forme pour Onyx. `active` vaut false quand rien n'est en cours. Avec sorraa,
+ * `transfers` detaille chaque release (lib/download-managers/transfer.ts).
  */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await authenticate(request)
@@ -29,14 +30,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const status = await checkDownloadStatus(tmdbId, mediaType, tvdbId)
   const imports = status?.imports ?? []
+  const transfers = status?.transfers ?? []
   const downloading = status?.isDownloading === true
-  if (!status || (!downloading && imports.length === 0)) {
-    return NextResponse.json({ active: false, downloading: false, download: null, imports: [] })
+  // Ce qui est arrive depuis moins de dix heures, avec le temps mis a chaque etape (sorraa). A
+  // part de `transfers` : un client d'avant ne le lit pas, et ne prend pas une release arrivee
+  // pour une release en route. `active` ne dit que ce qui est encore en route.
+  const finished = status?.finished ?? []
+  if (!status || (!downloading && imports.length === 0 && transfers.length === 0)) {
+    return NextResponse.json({ active: false, downloading: false, download: null, imports: [], transfers: [], finished })
   }
 
   return NextResponse.json({
     active: true,
     downloading,
+    // Une entree par release, sur le parcours demande, telechargement, import, disponible
+    // (sorraa). `download` et `imports` restent pour les clients d'avant.
+    transfers,
+    finished,
     download: downloading
       ? {
           progress: status.progress,

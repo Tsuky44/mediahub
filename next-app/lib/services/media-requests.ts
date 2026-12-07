@@ -1,10 +1,15 @@
 import { getDownloadManager } from '@/lib/download-managers'
 import { getTmdbService } from '@/lib/services/tmdb'
+import { usablePosterPath } from '@/lib/services/poster-filler'
 import { prisma } from '@/lib/prisma'
 import { forget } from '@/lib/cache'
 import { revalidatePath } from 'next/cache'
 import { defineAbilityFor } from '@/lib/ability'
 import { logger } from '@/lib/logger'
+import { and, eq } from 'drizzle-orm'
+import { db } from '@/lib/db/drizzle'
+import { mediaRequests } from '@/lib/db/schema'
+import { ownsRequest, seasonOfRow } from '@/lib/services/request-owner'
 
 export interface CreateMediaRequestBody {
   tmdbId: number
@@ -54,7 +59,9 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
     let notifOverview: string | undefined
     let notifYear: string | undefined
     let notifGenres: string | undefined
-    let notifPosterPath: string | undefined = posterPath
+    // Enregistree aussi dans la demande : l'interface web n'envoie pas d'affiche, celle de TMDB
+    // ne servait qu'a la notification et la carte restait vide dans Onyx.
+    let notifPosterPath: string | undefined = usablePosterPath(posterPath) ?? undefined
 
     try {
         const tmdbServiceForNotif = await getTmdbService()
@@ -136,22 +143,14 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
         try {
             const requestStatus = 2 // PENDING/PROCESSING equivalent
             
-            // ALWAYS create a new request instead of merging for TV series
-            // Movies can still be merged/updated as they don't have seasons
-            let existingRequest = null
-            if (mediaType === 'movie') {
-                if (externalId) {
-                    existingRequest = await (prisma as any).mediaRequest.findFirst({
-                        where: { externalId: externalId }
-                    })
-                }
-                
-                if (!existingRequest) {
-                     existingRequest = await (prisma as any).mediaRequest.findFirst({
-                        where: { tmdbId: tmdbId.toString() }
-                     })
-                }
-            }
+            // Chacun sa ligne : le titre deja demande par un autre n'est pas repris a son nom, sans
+            // quoi le second demandeur ne retrouvait rien dans « Mes demandes ». Film et serie se
+            // lisent a part : TMDB les numerote separement, Radarr et Sonarr aussi.
+            const titleRows = await db.select().from(mediaRequests)
+                .where(and(eq(mediaRequests.tmdbId, tmdbId.toString()), eq(mediaRequests.mediaType, mediaType)))
+            const ownRows = titleRows.filter((row) => ownsRequest(row, { userId: dbUser?.id ?? null, name: user.name || dbUser?.name }))
+            // Un film n'a pas de saisons : redemander le sien remet sa ligne a jour.
+            const existingRequest = mediaType === 'movie' ? ownRows[0] ?? null : null
 
             let seasons: number[] = []
             if (mediaType === 'tv') {
@@ -178,16 +177,8 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
             } else if (mediaType === 'tv' && seasons.length > 0) {
                 // Create separate requests for each season to allow individual management
                 for (const seasonNum of seasons) {
-                    // Check if this specific season is already requested to avoid duplicates
-                    const existingSeasonRequest = await (prisma as any).mediaRequest.findFirst({
-                        where: {
-                            tmdbId: tmdbId.toString(),
-                            mediaType: 'tv',
-                            metadata: {
-                                contains: `"seasons":[${seasonNum}]`
-                            }
-                        }
-                    })
+                    // Deja demandee par ce compte : pas de doublon. Par un autre : il a la sienne.
+                    const existingSeasonRequest = ownRows.find((row) => seasonOfRow(row) === seasonNum)
 
                     if (existingSeasonRequest) {
                         logger.info(`[Request API] Season ${seasonNum} already requested, skipping duplicate entry creation`)
@@ -205,7 +196,7 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
                             requesterName: user.name || dbUser?.name,
                             requesterEmail: user.email,
                             metadata: JSON.stringify({
-                                posterPath: posterPath,
+                                posterPath: notifPosterPath,
                                 seasons: [seasonNum]
                             }),
                             requestedAt: new Date()
@@ -227,7 +218,7 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
                         requesterName: user.name || dbUser?.name,
                         requesterEmail: user.email,
                         metadata: JSON.stringify({
-                            posterPath: posterPath,
+                            posterPath: notifPosterPath,
                             seasons: seasons.length > 0 ? seasons.sort((a, b) => a - b) : undefined
                         }),
                         requestedAt: new Date()

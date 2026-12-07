@@ -14,5 +14,8 @@ export async function register() {
 
     const { QBittorrentCache } = await import('@/lib/services/qbittorrent-cache');
     QBittorrentCache.getInstance().start();
+
+    const { startRequestReconcile } = await import('@/lib/services/request-reconcile');
+    startRequestReconcile();
   }
 }

@@ -70,6 +70,9 @@ export async function importJellyseerrRequests(drizzleDb: typeof db) {
         }
       }
 
+      // Jellyseerr ne garde pas l'affiche : sans cette lecture, toute demande importée en manquait.
+      const posterPath = tmdb ? await tmdb.getPosterPath(Number(req.media.tmdbId), req.type) : null;
+
       await drizzleDb.insert(mediaRequests).values({
         userId,
         mediaType: req.type,
@@ -84,6 +87,7 @@ export async function importJellyseerrRequests(drizzleDb: typeof db) {
         requesterAvatar: req.requestedBy?.avatar,
         externalId: String(req.id), // Store Jellyseerr request ID
         metadata: JSON.stringify({
+          posterPath,
           jellyseerrId: req.id,
           tmdbId: req.media.tmdbId,
           tvdbId: req.media.tvdbId,

@@ -9,6 +9,7 @@ import { ImportProgressList } from './ImportProgressList'
 import { MovieDownloadProgress } from './MovieDownloadProgress'
 import { SeasonDownloadRow } from './SeasonDownloadRow'
 import { StatusBadge } from './StatusBadge'
+import { TransferList } from './TransferList'
 
 interface DownloadStatusModalProps {
   isOpen: boolean
@@ -102,7 +103,13 @@ export function DownloadStatusModal({
   
   const hasDownloadingSeasons = downloadingSeasons.length > 0
   const hasAvailableSeasons = availableSeasons.length > 0
-  const hasImports = (status.imports?.length ?? 0) > 0
+  // sorraa détaille chaque release : son parcours remplace la barre globale et la liste d'imports.
+  const transfers = status.transfers ?? []
+  const hasTransfers = transfers.length > 0
+  // Ce qui est arrivé depuis moins de dix heures, avec le temps mis à chaque étape.
+  const finished = status.finished ?? []
+  const hasFinished = finished.length > 0
+  const hasImports = !hasTransfers && (status.imports?.length ?? 0) > 0
 
   // Calculate total size
   const totalSize = isTv && status.seasons
@@ -145,8 +152,32 @@ export function DownloadStatusModal({
 
         {/* Content */}
         <div className="p-6 overflow-y-auto space-y-6 custom-scrollbar flex-1">
+          {hasTransfers && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <Download className="h-4 w-4" />
+                <span>En route ({transfers.length})</span>
+              </h4>
+              <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+                <TransferList transfers={transfers} origin />
+              </div>
+            </div>
+          )}
+
+          {hasFinished && (
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                <CheckCircle className="h-4 w-4" />
+                <span>Arrivé depuis peu ({finished.length})</span>
+              </h4>
+              <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+                <TransferList transfers={[]} finished={finished} origin />
+              </div>
+            </div>
+          )}
+
           {/* Movie progress bar */}
-          {!isTv && status.isDownloading && (
+          {!isTv && status.isDownloading && !hasTransfers && (
             <div className="space-y-4">
               <div className="flex justify-between items-center text-sm font-semibold">
                 <span className="text-gray-400">Progression globale</span>
@@ -230,7 +261,7 @@ export function DownloadStatusModal({
           {hasImports && <ImportProgressList imports={status.imports!} />}
 
           {/* No available or downloading seasons but status is partial */}
-          {!hasDownloadingSeasons && !hasAvailableSeasons && !hasImports && !status.isDownloading && (
+          {!hasDownloadingSeasons && !hasAvailableSeasons && !hasImports && !hasTransfers && !hasFinished && !status.isDownloading && (
             <div className="text-center py-8 text-gray-400 italic text-sm">
               Aucun détail de téléchargement n'est disponible pour l'instant.
             </div>
