@@ -18,7 +18,8 @@ import { arrivalCacheKey, mergeRequests, SorraaDownloadManager, stateToRequestSt
 import { getSorraaService, type SorraaRequestState } from '@/lib/services/sorraa'
 import {
   onyxImportedFromImport,
-  onyxImportedFromRename,
+  onyxImportedFromRenames,
+  resolveRenames,
   resolveSorraaPath,
   type SorraaPathResolver,
   type SorraaWebhookPayload,
@@ -117,14 +118,15 @@ export async function POST(req: NextRequest) {
     if (event !== 'renamed') await syncRequestStatuses(payload, mediaType, tmdbId)
 
     if (event === 'imported' || event === 'upgraded' || event === 'renamed') {
-      const resolve = (absolutePath?: string, relativePath?: string) =>
-        resolveSorraaPath(media.id, absolutePath, relativePath, resolveWithSorraa, (e) =>
-          logger.warn('[SorraaWebhook] Chemin absolu introuvable, chemin relatif transmis:', e))
-      const path = await resolve(payload.absolutePath, payload.path)
-      const data = event === 'renamed'
-        ? onyxImportedFromRename(payload, path, await resolve(payload.previousAbsolutePath, payload.previousPath))
-        : onyxImportedFromImport(payload, path)
-      notifyOnyx('media.imported', data)
+      const onError = (e: unknown) => logger.warn('[SorraaWebhook] Chemin absolu introuvable, chemin relatif transmis:', e)
+      if (event === 'renamed') {
+        // Une passe de renommage peut deplacer toute une serie : un evenement Onyx par tranche de 100
+        const moved = await resolveRenames(payload, resolveWithSorraa, onError)
+        for (const data of onyxImportedFromRenames(payload, moved)) notifyOnyx('media.imported', data)
+      } else {
+        const path = await resolveSorraaPath(media.id, payload.absolutePath, payload.path, resolveWithSorraa, onError)
+        notifyOnyx('media.imported', onyxImportedFromImport(payload, path))
+      }
       // MEDIA_AVAILABLE : laisse a l'AvailabilityPoller (dedup, saisons groupees, verification Emby)
       return NextResponse.json({ success: true })
     }
