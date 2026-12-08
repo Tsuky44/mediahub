@@ -6,7 +6,15 @@
   "expectedReleaseDate": null,
   "requestState": null,
   "seasons": [
-    { "seasonNumber": 1, "status": "available", "available": true, "totalEpisodes": 10, "requestState": null },
-    { "seasonNumber": 2, "status": "processing", "available": false, "totalEpisodes": 8, "requestState": null }
-  ]
+    { "seasonNumber": 1, "status": "available", "available": true, "totalEpisodes": 25, "requestState": null },
+    { "seasonNumber": 2, "status": "processing", "available": false, "totalEpisodes": 12, "requestState": null }
+  ],
+  "episodeOrder": {
+    "groupId": "6ac230bc8528f5c94746ac93",
+    "name": "Seasons",
+    "seasons": [
+      { "seasonNumber": 1, "episodeCount": 25 },
+      { "seasonNumber": 2, "episodeCount": 12 }
+    ]
+  }
 }

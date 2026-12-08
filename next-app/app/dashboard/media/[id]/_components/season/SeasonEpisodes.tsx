@@ -64,7 +64,7 @@ export function SeasonEpisodes({
     highlightEpisode,
     className,
 }: SeasonEpisodesProps) {
-    const { episodes, loading, loaded, error } = useSeasonEpisodes(tvId, season.season_number)
+    const { episodes, loading, loaded, error } = useSeasonEpisodes(tvId, season.season_number, season.group_id)
 
     useEpisodeHighlight(loaded && !leaving, highlightEpisode)
 

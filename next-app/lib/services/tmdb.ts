@@ -288,6 +288,16 @@ export class TmdbService {
     }
   }
 
+  /** Groupes d'episodes d'une serie (GET /tv/{id}/episode_groups). Leve une erreur si TMDB ne repond pas. */
+  async getEpisodeGroups(tvId: number): Promise<{ results?: Array<{ id: string; name: string; type: number }> }> {
+    return this.cachedGet(`/tv/${tvId}/episode_groups`, undefined, CACHE_TTL.API_STATIC)
+  }
+
+  /** Detail d'un groupe d'episodes (GET /tv/episode_group/{id}). Leve une erreur si TMDB ne repond pas. */
+  async getEpisodeGroup(groupId: string) {
+    return this.cachedGet(`/tv/episode_group/${encodeURIComponent(groupId)}`, undefined, CACHE_TTL.API_STATIC)
+  }
+
   async getCollectionDetails(collectionId: number) {
     try {
       return await this.cachedGet(`/collection/${collectionId}`, undefined, CACHE_TTL.API_STATIC)

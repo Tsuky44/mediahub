@@ -39,7 +39,7 @@ Erreur : `{ "error": "message", "code": "unauthorized|forbidden|not_found|bad_re
 | `GET /ping` | clé valide | Vérifie la clé, rend version, fonctions, droits du compte et `requestAllSeasons` (réglage « Forcer la demande de toutes les saisons » : `false` laisse choisir les saisons) (`ping.json`) |
 | `GET /catalog?type=&query=&page=` | `read Media` | Tendances ou recherche TMDB, statut de chaque titre |
 | `GET /media/:tmdbId?type=movie\|tv` | `read Media` | Fiche d'un titre et état de ses saisons |
-| `GET /availability/:tmdbId?type=` | `read Media` | Disponibilité, saisons, raison d'attente (`availability.json`) |
+| `GET /availability/:tmdbId?type=` | `read Media` | Disponibilité, saisons, raison d'attente, découpage en saisons `episodeOrder` (`availability.json`) |
 | `GET /progress/:tmdbId?type=` | `read Media` | Ce qui est en route pour le titre (`progress.json`) : `transfers`, une entrée par release sur le parcours à quatre étapes (voir « Suivi d'une release »), et le résumé d'avant, `{ active, downloading, download: { progress, timeleft, speed, size, sizeLeft, releaseTitle } \| null, imports: [{ releaseName, progress, files, filesDone, size, sizeDone, sizeLeft, current, failed, message }] }` |
 | `POST /availability` | `read Media` | Même chose pour 100 titres maximum (`availability_batch_request.json`, réponse `availability_batch.json`) |
 | `POST /requests` | `create MediaRequest` | Crée une demande (`request_create.json` puis `request_create_response.json`) |
@@ -70,12 +70,47 @@ sorraa choisi mais pas réglé dans MediaHub : `503` (Radarr/Sonarr ne prennent 
 ### Demande
 
 `POST /requests` accepte `tmdbId`, `mediaType` (`movie`|`tv`), `title`,
-`posterPath`, `seasons` (nombre ou liste). Même logique que `POST /api/request`
+`posterPath`, `seasons` (nombre ou liste) et, pour une série, `episodeGroupId`
+(`request_create.json`, voir « Découpage en saisons »). Même logique que `POST /api/request`
 (Radarr/Sonarr, notifications, journal). Un film déjà demandé est remis à jour ;
 pour une série il y a une ligne par saison, une saison déjà demandée est
 ignorée. Réponse `201` si des lignes ont été créées, `200` sinon (les lignes
 existantes sont rendues). Erreurs possibles : `400` paramètres, `403`,
 `503` Radarr/Sonarr/TMDB non configuré, `404` série introuvable.
+
+### Découpage en saisons
+
+MediaHub choisit comment une série se découpe en saisons, et numérote dans ce
+découpage les saisons des demandes, de sa fiche et de l'API (ADR 0070 de sorraa).
+Par défaut, c'est celui des plateformes de streaming : Blue Box, une saison de 37
+épisodes chez TMDB, a une saison 1 de 25 épisodes et une saison 2 de 12.
+
+`GET /availability/:tmdbId?type=tv` le rend dans `episodeOrder` ; `null` pour un film.
+Les `seasons` de la réponse sont numérotées dans cet ordre.
+
+| Champ | Type | Sens |
+|---|---|---|
+| `groupId` | texte | groupe d'épisodes TMDB suivi ; `""` pour l'ordre de diffusion |
+| `name` | texte ou null | nom du groupe chez TMDB ; `null` pour l'ordre de diffusion |
+| `seasons` | liste | `{ seasonNumber, episodeCount }` de chaque saison du groupe ; vide pour l'ordre de diffusion (les saisons sont alors celles de TMDB) |
+
+Saison d'un groupe : `order` de la saison dans le groupe ; épisode : `order + 1`.
+Seule cette route porte `episodeOrder` (pas `POST /availability` ni `GET /requests/:id`).
+
+L'ordre d'une série :
+
+1. Sonarr : toujours l'ordre de diffusion.
+2. sorraa a la série : son `episodeGroupId` (disponibilité ou webhook `media.episodeGroupId`).
+3. Sinon, l'ordre déjà retenu par MediaHub.
+4. Sinon, la règle par défaut, retenue dès la première demande : parmi les 12 premiers
+   groupes TMDB de la série, celui nommé « Seasons » (ou « Saisons »), sinon un groupe de
+   type 4 (Digital), sinon de type 6 (Production). Le groupe doit ranger chaque épisode
+   régulier de TMDB exactement une fois et avoir plus de saisons régulières que TMDB ;
+   sinon, l'ordre de diffusion.
+
+`POST /requests` : `episodeGroupId` (facultatif) dit dans quel ordre `seasons` sont
+numérotées ; sorraa suit ensuite cet ordre pour toute la série. Absent : l'ordre de la
+série, envoyé à sorraa. Avec Sonarr, un groupe non vide est refusé (`400`).
 
 Objet `request` (listes, détail, création, évènements) :
 

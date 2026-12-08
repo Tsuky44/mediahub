@@ -27,6 +27,7 @@ import {
 import { logger } from '@/lib/logger'
 import { forget } from '@/lib/cache'
 import { logAction } from '@/lib/audit'
+import { rememberEpisodeOrder } from '@/lib/episode-order'
 
 export const dynamic = 'force-dynamic'
 
@@ -93,6 +94,13 @@ export async function POST(req: NextRequest) {
     const mediaType: 'movie' | 'tv' = media.kind === 'series' ? 'tv' : 'movie'
     const tmdbId = String(media.tmdbId)
     const season = payload.unit?.season
+
+    // L'ordre que suit la serie chez sorraa fait foi : MediaHub le retient (lib/episode-order)
+    if (mediaType === 'tv' && typeof media.episodeGroupId === 'string') {
+      await rememberEpisodeOrder(media.tmdbId, media.episodeGroupId, 'manager').catch((e) => {
+        logger.warn('[SorraaWebhook] Ordre des episodes non retenu:', (e as Error).message)
+      })
+    }
 
     // sorraa vient de dire que quelque chose a bouge pour ce titre : le statut garde 60 s
     // (getMediaAvailability) est perime. Sans cela Onyx, prevenu juste apres, relisait encore

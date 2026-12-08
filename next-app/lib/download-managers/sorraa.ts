@@ -41,7 +41,7 @@ function toMediaStatus(state: SorraaRequestState): MediaStatus {
 export class SorraaDownloadManager implements DownloadManager {
   readonly kind = 'sorraa' as const
 
-  async addRequest({ tmdbId, mediaType, seasons, requester }: AddRequestInput): Promise<AddRequestOutcome> {
+  async addRequest({ tmdbId, mediaType, seasons, episodeGroupId, requester }: AddRequestInput): Promise<AddRequestOutcome> {
     const sorraa = await getSorraaService()
     if (!sorraa) return { ok: false, status: 503, error: 'sorraa not configured' }
     try {
@@ -49,6 +49,7 @@ export class SorraaDownloadManager implements DownloadManager {
         kind: toSorraaKind(mediaType),
         tmdbId,
         ...(mediaType === 'tv' && seasons && seasons.length > 0 ? { seasons } : {}),
+        ...(mediaType === 'tv' && episodeGroupId !== undefined ? { episodeGroupId } : {}),
         requester: { name: requester.name || 'MediaHub', ref: requester.id },
       })
       return {

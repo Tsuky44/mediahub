@@ -1,0 +1,635 @@
+{
+ "details": {
+  "id": 207347,
+  "name": "Blue Box",
+  "seasons": [
+   {
+    "season_number": 1,
+    "episode_count": 37,
+    "name": "Saison 1",
+    "air_date": "2024-10-03",
+    "poster_path": "/shXf4cTKUbMpx5AVBKi4V0dMwY3.jpg"
+   }
+  ]
+ },
+ "episodeGroups": {
+  "results": [
+   {
+    "id": "67a1e9fdbeb8ffee8526590c",
+    "name": "Blu-ray (ja-JP)",
+    "type": 3,
+    "episode_count": 25,
+    "group_count": 6
+   },
+   {
+    "id": "6ac230bc8528f5c94746ac93",
+    "name": "Seasons",
+    "type": 6,
+    "episode_count": 37,
+    "group_count": 2
+   },
+   {
+    "id": "67a1ebdc7ebb0614ff26baa3",
+    "name": "Cours (Path)",
+    "type": 7,
+    "episode_count": 37,
+    "group_count": 3
+   }
+  ]
+ },
+ "groups": {
+  "67a1e9fdbeb8ffee8526590c": {
+   "id": "67a1e9fdbeb8ffee8526590c",
+   "name": "Blu-ray (ja-JP)",
+   "type": 3,
+   "groups": [
+    {
+     "id": "67a1ea0e716bfd74ece2ccae",
+     "name": "Volume 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "67a1ea1d716bfd74ece2ccc6",
+     "name": "Volume 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "67a1ea246b9f666a99030129",
+     "name": "Volume 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "67a1ea2c53aeaa2b44e2d352",
+     "name": "Volume 4",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "67a1ea35eea89adf0902f650",
+     "name": "Volume 5",
+     "order": 5,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "67a1ea3e6b9f666a99030134",
+     "name": "Volume 6",
+     "order": 6,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 4
+      }
+     ]
+    }
+   ]
+  },
+  "6ac230bc8528f5c94746ac93": {
+   "id": "6ac230bc8528f5c94746ac93",
+   "name": "Seasons",
+   "type": 6,
+   "groups": [
+    {
+     "id": "6ac23105581a225cee3243a7",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 12
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 13
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 14
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 15
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 16
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 17
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 18
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 19
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 20
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 21
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 22
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 23
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 24
+      }
+     ]
+    },
+    {
+     "id": "6ac2310d5eccb697c0324402",
+     "name": "Season 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 27,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 28,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 29,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 30,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 31,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 32,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 33,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 34,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 35,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 36,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 37,
+       "order": 11
+      }
+     ]
+    }
+   ]
+  },
+  "67a1ebdc7ebb0614ff26baa3": {
+   "id": "67a1ebdc7ebb0614ff26baa3",
+   "name": "Cours (Path)",
+   "type": 7,
+   "groups": [
+    {
+     "id": "67a1ebf27ebb0614ff26bab7",
+     "name": "Cour 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      }
+     ]
+    },
+    {
+     "id": "67a1ebf9605fa0d500030c2e",
+     "name": "Cour 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 12
+      }
+     ]
+    },
+    {
+     "id": "6ac2360fb54af9dc202e700b",
+     "name": "Cour 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 27,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 28,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 29,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 30,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 31,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 32,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 33,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 34,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 35,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 36,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 37,
+       "order": 11
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

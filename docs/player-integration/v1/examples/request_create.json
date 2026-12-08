@@ -1,7 +1,8 @@
 {
-  "tmdbId": 1399,
+  "tmdbId": 207347,
   "mediaType": "tv",
-  "title": "Game of Thrones",
-  "posterPath": "/got.jpg",
-  "seasons": [1, 2]
+  "title": "Blue Box",
+  "posterPath": "/shXf4cTKUbMpx5AVBKi4V0dMwY3.jpg",
+  "seasons": [2],
+  "episodeGroupId": "6ac230bc8528f5c94746ac93"
 }

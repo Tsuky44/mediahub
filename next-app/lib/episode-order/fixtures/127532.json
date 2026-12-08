@@ -1,0 +1,339 @@
+{
+ "details": {
+  "id": 127532,
+  "name": "Solo Leveling",
+  "seasons": [
+   {
+    "season_number": 0,
+    "episode_count": 1,
+    "name": "Épisodes spéciaux",
+    "air_date": "2024-02-25",
+    "poster_path": "/hUQRnwRuVtz0CRZhUiOA26gXRoU.jpg"
+   },
+   {
+    "season_number": 1,
+    "episode_count": 25,
+    "name": "Saison 1",
+    "air_date": "2024-01-05",
+    "poster_path": "/451lpwzbSKClDUHmKxOcBboBf7E.jpg"
+   }
+  ]
+ },
+ "episodeGroups": {
+  "results": [
+   {
+    "id": "65d3916b51c01f017cc1a724",
+    "name": "Air Date",
+    "type": 1,
+    "episode_count": 26,
+    "group_count": 2
+   },
+   {
+    "id": "67786ddbc11ee61dd874bc97",
+    "name": "Seasons",
+    "type": 6,
+    "episode_count": 25,
+    "group_count": 2
+   }
+  ]
+ },
+ "groups": {
+  "65d3916b51c01f017cc1a724": {
+   "id": "65d3916b51c01f017cc1a724",
+   "name": "Air Date",
+   "type": 1,
+   "groups": [
+    {
+     "id": "65d39197e04d8a017c995fe2",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 0,
+       "episode_number": 1,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 12
+      }
+     ]
+    },
+    {
+     "id": "67786dcc9cb089e05166a378",
+     "name": "Season 2 -Arise from the Shadow-",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 12
+      }
+     ]
+    }
+   ]
+  },
+  "67786ddbc11ee61dd874bc97": {
+   "id": "67786ddbc11ee61dd874bc97",
+   "name": "Seasons",
+   "type": 6,
+   "groups": [
+    {
+     "id": "67786de1b55ff939be66a37f",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      }
+     ]
+    },
+    {
+     "id": "67786de9c11ee61dd874bc99",
+     "name": "Season 2 -Arise from the Shadow-",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 12
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

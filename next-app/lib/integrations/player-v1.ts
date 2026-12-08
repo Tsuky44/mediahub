@@ -11,6 +11,7 @@ import { getManagerKind } from '@/lib/download-managers'
 import { SorraaDownloadManager } from '@/lib/download-managers/sorraa'
 import { FINISHED_FOR_MS, type ArrivalSummary, type TransferSummary } from '@/lib/download-managers/transfer'
 import { requestWaitingMessage, type RequestedAvailability } from '@/lib/integrations/requested-availability'
+import { toApiEpisodeOrder, type EpisodeOrder } from '@/lib/episode-order/rule'
 
 /** Statuts numeriques de media_requests ; 6 (refusee) est propre a l'API v1. */
 export const REQUEST_DECLINED = 6
@@ -263,8 +264,12 @@ export async function availabilityOf(row: RequestRow): Promise<MediaAvailability
   }
 }
 
-/** La disponibilite d'un titre, completee au besoin par ce qui en est demande (`withRequested`). */
-export function serializeAvailability(availability: RequestedAvailability) {
+/**
+ * La disponibilite d'un titre, completee au besoin par ce qui en est demande (`withRequested`).
+ * `episodeOrder` : le decoupage en saisons de la serie (`null` pour un film), dans lequel `seasons`
+ * sont numerotees ; la cle n'est rendue que s'il est passe (GET /availability/:tmdbId).
+ */
+export function serializeAvailability(availability: RequestedAvailability, episodeOrder?: EpisodeOrder | null) {
   return {
     status: toPlayerStatus(availability.status),
     available: availability.available,
@@ -280,6 +285,7 @@ export function serializeAvailability(availability: RequestedAvailability) {
       totalEpisodes: season.totalEpisodes ?? null,
       requestState: season.requestState ?? null,
     })),
+    ...(episodeOrder !== undefined ? { episodeOrder: episodeOrder ? toApiEpisodeOrder(episodeOrder) : null } : {}),
   }
 }
 

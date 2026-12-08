@@ -7,8 +7,10 @@ export interface AddRequestInput {
   tmdbId: number
   mediaType: 'movie' | 'tv'
   title?: string
-  /** Saisons demandees ; absent = toutes. */
+  /** Saisons demandees ; absent = toutes. Numerotees dans l'ordre `episodeGroupId`. */
   seasons?: number[]
+  /** Series, sorraa : l'ordre des saisons (groupe d'episodes TMDB, `""` pour la diffusion) ; absent = celui qu'a la serie. */
+  episodeGroupId?: string
   requester: { id: string; name: string }
 }
 
