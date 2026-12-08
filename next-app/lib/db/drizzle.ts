@@ -292,6 +292,15 @@ const TABLE_DEFINITIONS: ReadonlyArray<{ name: string; ddl: string; indexes?: st
     );`,
   },
   {
+    name: 'series_episode_orders',
+    ddl: `CREATE TABLE IF NOT EXISTS "series_episode_orders" (
+      "tmdb_id" INTEGER PRIMARY KEY NOT NULL,
+      "group_id" TEXT NOT NULL DEFAULT '',
+      "source" TEXT NOT NULL,
+      "updated_at" INTEGER NOT NULL
+    );`,
+  },
+  {
     name: 'settings',
     ddl: `CREATE TABLE IF NOT EXISTS "settings" (
       "id" INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,

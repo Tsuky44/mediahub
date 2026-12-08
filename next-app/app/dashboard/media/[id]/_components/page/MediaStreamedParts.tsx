@@ -27,14 +27,15 @@ export async function StreamedWatchedBadge({ extras, mediaType }: Extras & { med
 
 type ActionsProps = Omit<
   ComponentProps<typeof MediaPrimaryActions>,
-  'availability' | 'embyItem' | 'play' | 'requestAllSeasonsEnabled' | 'isWatchLaterItem' | 'isSubscribed' | 'isInCalendar' | 'platform'
+  'availability' | 'embyItem' | 'play' | 'requestAllSeasonsEnabled' | 'isWatchLaterItem' | 'isSubscribed' | 'isInCalendar' | 'platform' | 'seasons'
 >
 
 export async function StreamedActions({ extras, ...props }: Extras & ActionsProps) {
-  const { availability, progress, requestAllSeasonsEnabled, isWatchLaterItem, isSubscribed, platform } = await extras
+  const { availability, progress, requestAllSeasonsEnabled, isWatchLaterItem, isSubscribed, platform, seasons } = await extras
   return (
     <MediaPrimaryActions
       {...props}
+      seasons={seasons}
       availability={availability}
       embyItem={progress.embyItem}
       play={progress.play}
@@ -64,8 +65,6 @@ interface SeasonsProps extends Extras {
   tmdbId: number
   tvdbId?: number
   title: string
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  seasons: any[]
   canTriggerSearch: boolean
   canInteractiveSearch: boolean
   canRequest: boolean
@@ -80,8 +79,9 @@ function SeasonsHeader({ children }: { children?: ReactNode }) {
   )
 }
 
-export async function StreamedSeasons({ extras, tmdbId, tvdbId, title, seasons, canTriggerSearch, canInteractiveSearch, canRequest }: SeasonsProps) {
-  const { availability, progress } = await extras
+export async function StreamedSeasons({ extras, tmdbId, tvdbId, title, canTriggerSearch, canInteractiveSearch, canRequest }: SeasonsProps) {
+  // Saisons de l'ordre retenu pour la série (lib/episode-order), pas forcément celles de TMDB
+  const { availability, progress, seasons } = await extras
   const { embyItem, userProgress, seasonProgress } = progress
   return (
     <section>

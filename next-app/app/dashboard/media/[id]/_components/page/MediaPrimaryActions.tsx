@@ -6,6 +6,7 @@ import MediaActionsRow from './MediaActionsRow'
 import { MediaDownloadProgressBar } from './MediaDownloadProgressBar'
 import type { MediaType } from '../../_types/media-page'
 import type { PlaybackPlatform, PlayTarget } from '@/lib/playback-platform'
+import type { Season } from '../../_types/season'
 
 interface MediaPrimaryActionsProps {
   tmdbId: number
@@ -33,6 +34,8 @@ interface MediaPrimaryActionsProps {
   canInteractiveSearch: boolean
   /** Plateforme de connexion (bouton « Lire dans … ») */
   platform: PlaybackPlatform
+  /** Série : saisons de l'ordre retenu (lib/episode-order), celles proposées à la demande */
+  seasons: Season[]
 }
 
 export default function MediaPrimaryActions({
@@ -55,6 +58,7 @@ export default function MediaPrimaryActions({
   canTriggerSearch,
   canInteractiveSearch,
   platform,
+  seasons,
 }: MediaPrimaryActionsProps) {
   // Les comptes Onyx lisent via l'app Onyx : PlayButton se masque seul si ni Onyx ni serveur média ne conviennent
   const canPlay = Boolean(play)
@@ -72,7 +76,7 @@ export default function MediaPrimaryActions({
           title={title}
           initialStatus={availability.status}
           releaseDate={availability.releaseDate}
-          seasons={details.seasons}
+          seasons={seasons}
           seasonStatuses={availability.seasons || []}
           canRequest={ability.can('create', 'MediaRequest')}
           requestAllSeasonsEnabled={requestAllSeasonsEnabled}

@@ -206,7 +206,7 @@ export function SeasonList({
                                 requestable={!!canRequest && statuses[number] === 'unknown'}
                                 panelId={panelId}
                                 onToggle={() => toggle(number)}
-                                onIntent={() => prefetch(number)}
+                                onIntent={() => prefetch(number, season.group_id)}
                             />
                         )
                     })}

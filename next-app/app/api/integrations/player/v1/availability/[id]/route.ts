@@ -3,6 +3,7 @@ import { apiError, authenticate, parseId, parseMediaType, serializeAvailability 
 import { requestedKey, withRequested } from '@/lib/integrations/requested-availability'
 import { requestedFor } from '@/lib/integrations/requested-titles'
 import { getMediaAvailability } from '@/lib/services/media-status'
+import { resolveEpisodeOrder } from '@/lib/episode-order'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,5 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     getMediaAvailability(tmdbId, mediaType),
     requestedFor(request, [{ tmdbId }]),
   ])
-  return NextResponse.json(serializeAvailability(withRequested(availability, requested.get(requestedKey(mediaType, tmdbId)))))
+  // Le decoupage en saisons de la serie : celui de sorraa s'il l'a, sinon celui que MediaHub retient
+  const episodeOrder = mediaType === 'tv' ? (await resolveEpisodeOrder(tmdbId, { availability })).order : null
+  return NextResponse.json(serializeAvailability(withRequested(availability, requested.get(requestedKey(mediaType, tmdbId))), episodeOrder))
 }

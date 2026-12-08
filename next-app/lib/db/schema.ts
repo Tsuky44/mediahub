@@ -204,6 +204,19 @@ export const mediaLastPlayed = sqliteTable('media_last_played', {
 });
 
 // ============================================================================
+// SERIES EPISODE ORDERS
+// ============================================================================
+// Decoupage en saisons retenu pour une serie (lib/episode-order) : un groupe d'episodes TMDB, ou
+// l'ordre de diffusion (group_id vide). source : default (regle de MediaHub, retenue a la premiere
+// demande), manager (lu chez sorraa) ou user (demande faite dans un autre ordre).
+export const seriesEpisodeOrders = sqliteTable('series_episode_orders', {
+  tmdbId: integer('tmdb_id').primaryKey(),
+  groupId: text('group_id').notNull().default(''),
+  source: text('source', { enum: ['default', 'manager', 'user'] }).notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().$defaultFn(() => new Date()),
+});
+
+// ============================================================================
 // SETTINGS
 // ============================================================================
 export const settings = sqliteTable('settings', {

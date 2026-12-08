@@ -10,6 +10,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db/drizzle'
 import { mediaRequests } from '@/lib/db/schema'
 import { ownsRequest, seasonOfRow } from '@/lib/services/request-owner'
+import { isEpisodeGroupId, planRequestOrder, rememberEpisodeOrder } from '@/lib/episode-order'
 
 export interface CreateMediaRequestBody {
   tmdbId: number
@@ -17,6 +18,11 @@ export interface CreateMediaRequestBody {
   title?: string
   posterPath?: string
   seasons?: number | number[]
+  /**
+   * Series : l'ordre dans lequel `seasons` sont numerotees, un groupe d'episodes TMDB ou `""` pour la
+   * diffusion. Absent : l'ordre retenu pour la serie (lib/episode-order).
+   */
+  episodeGroupId?: string
 }
 
 export interface CreateMediaRequestUser {
@@ -84,6 +90,16 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
         logger.warn('[Request API] Failed to pre-fetch TMDB details for notification:', e)
     }
 
+    // Series : les saisons demandees sont numerotees dans l'ordre retenu pour la serie, envoye avec la demande
+    const explicitOrder = body.episodeGroupId ?? undefined
+    if (explicitOrder !== undefined && (mediaType !== 'tv' || !isEpisodeGroupId(explicitOrder))) {
+        return { status: 400, body: { error: 'Invalid body' }, requestIds }
+    }
+    const orderPlan = mediaType === 'tv' ? await planRequestOrder(Number(tmdbId), explicitOrder) : {}
+    if ('error' in orderPlan) {
+        return { status: 400, body: { error: orderPlan.error }, requestIds }
+    }
+
     const manager = await getDownloadManager(mediaType)
     const requestedSeasons = body.seasons === undefined ? undefined : (Array.isArray(body.seasons) ? body.seasons : [body.seasons])
     const outcome = await manager.addRequest({
@@ -91,10 +107,16 @@ export async function createMediaRequest(user: CreateMediaRequestUser, body: Cre
         mediaType,
         title,
         seasons: requestedSeasons,
+        episodeGroupId: orderPlan.episodeGroupId,
         requester: { id: user.id, name: user.name || dbUser?.name || '' },
     })
     if (!outcome.ok) {
         return { status: outcome.status, body: { error: outcome.error }, requestIds }
+    }
+    if (orderPlan.remember) {
+        await rememberEpisodeOrder(Number(tmdbId), orderPlan.remember.groupId, orderPlan.remember.source).catch((e) => {
+            logger.warn('[Request API] Ordre des episodes non retenu:', e)
+        })
     }
     const result = { success: true, message: outcome.message, data: outcome.data }
     const externalId = outcome.externalId

@@ -140,7 +140,6 @@ export function MediaPageContent({ data, id, tmdbId, mediaType }: MediaPageConte
                 tmdbId={tmdbId}
                 tvdbId={tvdbId}
                 title={title}
-                seasons={details.seasons}
                 canTriggerSearch={ability.can('trigger_search', 'Media')}
                 canInteractiveSearch={ability.can('interactive_search', 'Media')}
                 canRequest={ability.can('create', 'MediaRequest')}

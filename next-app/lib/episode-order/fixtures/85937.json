@@ -1,0 +1,1436 @@
+{
+ "details": {
+  "id": 85937,
+  "name": "Demon Slayer : Kimetsu no Yaiba",
+  "seasons": [
+   {
+    "season_number": 0,
+    "episode_count": 18,
+    "name": "Épisodes spéciaux",
+    "air_date": "2020-08-26",
+    "poster_path": "/hQIdXOUMMzfe3Utpa9v83uV3pdq.jpg"
+   },
+   {
+    "season_number": 1,
+    "episode_count": 26,
+    "name": "Arc - La volonté ardente de Tanjiro Kamado",
+    "air_date": "2019-04-06",
+    "poster_path": "/8a1XJJijOhH0SuDHslaCWZjxVNM.jpg"
+   },
+   {
+    "season_number": 2,
+    "episode_count": 7,
+    "name": "Arc - Le train de l'infini",
+    "air_date": "2021-10-10",
+    "poster_path": "/vJnV4NpKZWewtxOrUVU2S0wUPRx.jpg"
+   },
+   {
+    "season_number": 3,
+    "episode_count": 11,
+    "name": "Arc - Le quartier des plaisirs",
+    "air_date": "2021-12-05",
+    "poster_path": "/ejyKpMIpiowiANSTudwSTiB6EKn.jpg"
+   },
+   {
+    "season_number": 4,
+    "episode_count": 11,
+    "name": "Arc - Le village des forgerons",
+    "air_date": "2023-04-09",
+    "poster_path": "/x3CN47K0GiFdmQqhipIWmTqSJGN.jpg"
+   },
+   {
+    "season_number": 5,
+    "episode_count": 8,
+    "name": "Arc - Entraînement des Piliers",
+    "air_date": "2024-05-12",
+    "poster_path": "/pBw3fbxBwtM6GPwgGqdkpbkzhNS.jpg"
+   }
+  ]
+ },
+ "episodeGroups": {
+  "results": [
+   {
+    "id": "652f328fa8023600c316174e",
+    "name": "Absolute",
+    "type": 2,
+    "episode_count": 63,
+    "group_count": 1
+   },
+   {
+    "id": "66168434242f94017dc4cdfb",
+    "name": "Crunchyroll without Mugen Train Arc",
+    "type": 4,
+    "episode_count": 56,
+    "group_count": 4
+   },
+   {
+    "id": "63469edcf621b20079f9ba41",
+    "name": "Story Arcs",
+    "type": 5,
+    "episode_count": 55,
+    "group_count": 9
+   },
+   {
+    "id": "6a41d1a35b1d3784b9905dc2",
+    "name": "Crunchyroll",
+    "type": 5,
+    "episode_count": 0,
+    "group_count": 0
+   },
+   {
+    "id": "66c6dcd6cd3639e51ad7ec9f",
+    "name": "Seasons",
+    "type": 6,
+    "episode_count": 63,
+    "group_count": 4
+   }
+  ]
+ },
+ "groups": {
+  "652f328fa8023600c316174e": {
+   "id": "652f328fa8023600c316174e",
+   "name": "Absolute",
+   "type": 2,
+   "groups": [
+    {
+     "id": "652f32b6ea84c700aef4a0f9",
+     "name": "Single season",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 12
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 13
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 14
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 15
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 16
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 17
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 18
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 19
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 20
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 21
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 22
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 23
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 24
+      },
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 25
+      },
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 26
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 27
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 28
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 29
+      },
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 30
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 31
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 32
+      },
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 33
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 34
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 35
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 36
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 37
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 38
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 39
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 40
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 41
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 42
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 43
+      },
+      {
+       "season_number": 4,
+       "episode_number": 1,
+       "order": 44
+      },
+      {
+       "season_number": 4,
+       "episode_number": 2,
+       "order": 45
+      },
+      {
+       "season_number": 4,
+       "episode_number": 3,
+       "order": 46
+      },
+      {
+       "season_number": 4,
+       "episode_number": 4,
+       "order": 47
+      },
+      {
+       "season_number": 4,
+       "episode_number": 5,
+       "order": 48
+      },
+      {
+       "season_number": 4,
+       "episode_number": 6,
+       "order": 49
+      },
+      {
+       "season_number": 4,
+       "episode_number": 7,
+       "order": 50
+      },
+      {
+       "season_number": 4,
+       "episode_number": 8,
+       "order": 51
+      },
+      {
+       "season_number": 4,
+       "episode_number": 9,
+       "order": 52
+      },
+      {
+       "season_number": 4,
+       "episode_number": 10,
+       "order": 53
+      },
+      {
+       "season_number": 4,
+       "episode_number": 11,
+       "order": 54
+      },
+      {
+       "season_number": 5,
+       "episode_number": 1,
+       "order": 55
+      },
+      {
+       "season_number": 5,
+       "episode_number": 2,
+       "order": 56
+      },
+      {
+       "season_number": 5,
+       "episode_number": 3,
+       "order": 57
+      },
+      {
+       "season_number": 5,
+       "episode_number": 4,
+       "order": 58
+      },
+      {
+       "season_number": 5,
+       "episode_number": 5,
+       "order": 59
+      },
+      {
+       "season_number": 5,
+       "episode_number": 6,
+       "order": 60
+      },
+      {
+       "season_number": 5,
+       "episode_number": 7,
+       "order": 61
+      },
+      {
+       "season_number": 5,
+       "episode_number": 8,
+       "order": 62
+      }
+     ]
+    }
+   ]
+  },
+  "66168434242f94017dc4cdfb": {
+   "id": "66168434242f94017dc4cdfb",
+   "name": "Crunchyroll without Mugen Train Arc",
+   "type": 4,
+   "groups": [
+    {
+     "id": "6616843b242f940164c44f1f",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 12
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 13
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 14
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 15
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 16
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 17
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 18
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 19
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 20
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 21
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 22
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 23
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 24
+      },
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 25
+      }
+     ]
+    },
+    {
+     "id": "66168447a39d0b017d89e92e",
+     "name": "Entertainment District Arc",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 10
+      }
+     ]
+    },
+    {
+     "id": "6616846edc1cb4017c1c3611",
+     "name": "Swordsmith Village Arc",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 4,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 4,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 4,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 4,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 4,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 4,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 4,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 4,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 4,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 4,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 4,
+       "episode_number": 11,
+       "order": 10
+      }
+     ]
+    },
+    {
+     "id": "6aef4a2fff0f2de9533211af",
+     "name": "Hashira Training Arc",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 5,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 5,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 5,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 5,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 5,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 5,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 5,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 5,
+       "episode_number": 8,
+       "order": 7
+      }
+     ]
+    }
+   ]
+  },
+  "63469edcf621b20079f9ba41": {
+   "id": "63469edcf621b20079f9ba41",
+   "name": "Story Arcs",
+   "type": 5,
+   "groups": [
+    {
+     "id": "63469eea1b7c590081c10f28",
+     "name": "Final Selection",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      }
+     ]
+    },
+    {
+     "id": "63469f095b4fed007fe886e0",
+     "name": "Kidnapper's Bog",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 1
+      }
+     ]
+    },
+    {
+     "id": "63469f215b4fed007ae87f08",
+     "name": "Asakusa",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 2
+      }
+     ]
+    },
+    {
+     "id": "63469f699bcd0f007afa9231",
+     "name": "Tsuzumi Mansion",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "63469f88b7a154007cc7f0dd",
+     "name": "Mount Natagumo",
+     "order": 5,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 6
+      }
+     ]
+    },
+    {
+     "id": "63469fb71b7c590081c10f62",
+     "name": "Rehabilitation Training",
+     "order": 6,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 4
+      }
+     ]
+    },
+    {
+     "id": "63469fe89bcd0f007afa9257",
+     "name": "Mugen Train",
+     "order": 7,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 6
+      }
+     ]
+    },
+    {
+     "id": "6346a00571ffdf007fb18a7a",
+     "name": "Entertainment District",
+     "order": 8,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 10
+      }
+     ]
+    },
+    {
+     "id": "64587cc0fe077a01398c6956",
+     "name": "Swordsmith Village",
+     "order": 9,
+     "episodes": [
+      {
+       "season_number": 4,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 4,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 4,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 4,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 4,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 4,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 4,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 4,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 4,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 4,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 4,
+       "episode_number": 11,
+       "order": 10
+      }
+     ]
+    }
+   ]
+  },
+  "6a41d1a35b1d3784b9905dc2": {
+   "id": "6a41d1a35b1d3784b9905dc2",
+   "name": "Crunchyroll",
+   "type": 5,
+   "groups": []
+  },
+  "66c6dcd6cd3639e51ad7ec9f": {
+   "id": "66c6dcd6cd3639e51ad7ec9f",
+   "name": "Seasons",
+   "type": 6,
+   "groups": [
+    {
+     "id": "66c6dd0421f073c42351b4b8",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 12
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 13
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 14
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 15
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 16
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 17
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 18
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 19
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 20
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 21
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 22
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 23
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 24
+      },
+      {
+       "season_number": 1,
+       "episode_number": 26,
+       "order": 25
+      }
+     ]
+    },
+    {
+     "id": "66c6dd1205c05a32b7eab521",
+     "name": "Season 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 7
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 8
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 9
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 10
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 11
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 12
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 13
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 14
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 15
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 16
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 17
+      }
+     ]
+    },
+    {
+     "id": "66c6dd1ee22940203d584d5e",
+     "name": "Season 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 4,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 4,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 4,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 4,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 4,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 4,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 4,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 4,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 4,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 4,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 4,
+       "episode_number": 11,
+       "order": 10
+      }
+     ]
+    },
+    {
+     "id": "66c6dd288c0534ae8151b493",
+     "name": "Season 4",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 5,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 5,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 5,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 5,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 5,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 5,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 5,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 5,
+       "episode_number": 8,
+       "order": 7
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

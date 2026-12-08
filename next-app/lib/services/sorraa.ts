@@ -41,6 +41,8 @@ export interface SorraaAvailability {
   mediaId?: number
   title?: string
   monitored?: boolean
+  /** Serie de la bibliotheque : l'ordre de ses `seasons`, `""` pour la diffusion, sinon un groupe d'episodes TMDB */
+  episodeGroupId?: string
   seasons?: Array<SorraaRequestSeason & { monitored?: boolean }>
   progress?: number
   etaSeconds?: number
@@ -117,6 +119,8 @@ export interface SorraaRequestDraft {
   kind: SorraaKind
   tmdbId: number
   seasons?: number[]
+  /** L'ordre dans lequel `seasons` sont numerotees, que la serie suit ensuite (ADR 0070) : un groupe TMDB, `""` pour la diffusion */
+  episodeGroupId?: string
   requester: { name: string; ref?: string }
 }
 

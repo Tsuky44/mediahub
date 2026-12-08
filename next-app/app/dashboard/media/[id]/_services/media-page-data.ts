@@ -4,10 +4,12 @@ import { getCurrentUser, getPlaybackPlatform, getTmdbServiceForUser } from '@/li
 import type { PlaybackPlatform } from '@/lib/playback-platform'
 import { getSetting } from '@/lib/settings'
 import { getMediaAvailability } from '@/lib/services/media-status'
+import { resolveEpisodeOrder, type EpisodeOrder } from '@/lib/episode-order'
 import { isInWatchLater } from '../../watch-later-actions'
 import { getSubscriptionStatus } from '../subscribe-actions'
 import { normalizeCredits } from '../_utils/credits-normalize'
 import { deriveMediaMeta } from '../_utils/media-derivations'
+import { seasonsOfOrder } from '../_utils/ordered-seasons'
 import { fetchMediaEmbyProgress } from './media-emby-progress'
 import type {
   MediaDerivedMeta,
@@ -15,6 +17,7 @@ import type {
   MediaType,
   NormalizedCredits,
 } from '../_types/media-page'
+import type { Season } from '../_types/season'
 
 /** Ce qui vient de Radarr/Sonarr, des listes et d'Emby : plus lent, affiché dès qu'il arrive */
 export interface MediaPageExtras {
@@ -26,6 +29,10 @@ export interface MediaPageExtras {
   requestAllSeasonsEnabled: boolean
   /** Plateforme de connexion (bouton « Lire dans … ») */
   platform: PlaybackPlatform
+  /** Série : le découpage en saisons retenu (lib/episode-order) ; null pour un film */
+  episodeOrder: EpisodeOrder | null
+  /** Série : les saisons de cet ordre, à montrer et à demander ; vide pour un film */
+  seasons: Season[]
 }
 
 export interface MediaPageData {
@@ -103,14 +110,20 @@ export async function loadMediaPageData(params: {
     ),
     early.requestAllSeasons,
     early.platform,
+    // Série : saisons de l'ordre retenu (celui de sorraa s'il a la série), lu après sa disponibilité
+    mediaType === 'tv'
+      ? early.availability.then((availability) => resolveEpisodeOrder(tmdbId, { availability }))
+      : null,
   ]).then(
-    ([availability, isWatchLaterItem, isSubscribed, progress, requestAllSeasons, platform]) => ({
+    ([availability, isWatchLaterItem, isSubscribed, progress, requestAllSeasons, platform, order]) => ({
       availability,
       isWatchLaterItem,
       isSubscribed,
       progress,
       requestAllSeasonsEnabled: requestAllSeasons === 'true',
       platform,
+      episodeOrder: order?.order ?? null,
+      seasons: mediaType === 'tv' ? seasonsOfOrder(details.seasons ?? [], order?.group) : [],
     })
   )
   // Attendue par les blocs Suspense de la page ; une erreur y remonte, sans rejet orphelin ici

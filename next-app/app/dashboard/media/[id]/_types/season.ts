@@ -6,6 +6,8 @@ export interface Season {
     air_date: string
     poster_path: string | null
     overview: string
+    /** Saison d'un groupe d'episodes TMDB (lib/episode-order) : ses episodes se lisent dans ce groupe */
+    group_id?: string
 }
 
 export interface Episode {

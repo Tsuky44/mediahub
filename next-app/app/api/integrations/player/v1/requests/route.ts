@@ -73,7 +73,11 @@ export async function GET(request: Request) {
   })
 }
 
-/** Cree une demande : { tmdbId, mediaType, title?, posterPath?, seasons? } (meme logique que POST /api/request). */
+/**
+ * Cree une demande : { tmdbId, mediaType, title?, posterPath?, seasons?, episodeGroupId? } (meme logique
+ * que POST /api/request). `episodeGroupId` (series) : l'ordre dans lequel `seasons` sont numerotees,
+ * un groupe d'episodes TMDB ou `""` pour la diffusion ; absent, l'ordre retenu pour la serie.
+ */
 export async function POST(request: Request) {
   const auth = await authenticate(request)
   if (!auth.ok) return auth.response
@@ -90,6 +94,7 @@ export async function POST(request: Request) {
     title: body.title,
     posterPath: body.posterPath,
     seasons: body.seasons,
+    episodeGroupId: body.episodeGroupId,
   })
 
   if (result.status !== 200) {

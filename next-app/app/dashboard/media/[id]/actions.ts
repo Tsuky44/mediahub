@@ -7,14 +7,21 @@ import { users } from '@/lib/db/schema'
 import { eq } from 'drizzle-orm'
 import { createMediaRequest } from '@/lib/services/media-requests'
 import { logger } from '@/lib/logger'
+import { episodesOfGroupSeason, type TmdbEpisodeGroupDetail } from '@/lib/episode-order/rule'
 
 
-export async function getSeasonDetails(tvId: number, seasonNumber: number) {
+/**
+ * Episodes d'une saison, avec ce qui en est vu sur le serveur media. `groupId` : la saison est celle
+ * d'un groupe d'episodes TMDB (lib/episode-order), ses episodes renumerotes dans l'ordre du groupe.
+ */
+export async function getSeasonDetails(tvId: number, seasonNumber: number, groupId?: string) {
   try {
     const tmdbService = await getTmdbServiceForUser()
     if (!tmdbService) return null
 
-    const tmdbData = await tmdbService.getSeasonDetails(tvId, seasonNumber)
+    const tmdbData = groupId
+      ? await seasonOfGroup(tmdbService, groupId, seasonNumber)
+      : await tmdbService.getSeasonDetails(tvId, seasonNumber)
     if (!tmdbData) return null
 
     // Fetch user info for filtering
@@ -58,6 +65,22 @@ export async function getSeasonDetails(tvId: number, seasonNumber: number) {
     return tmdbData
   } catch (e) {
     logger.error('Error fetching season details:', e)
+    return null
+  }
+}
+
+/** Une saison d'un groupe d'episodes, sous la forme d'une saison TMDB (`episodes`). */
+async function seasonOfGroup(
+  tmdbService: NonNullable<Awaited<ReturnType<typeof getTmdbServiceForUser>>>,
+  groupId: string,
+  seasonNumber: number,
+) {
+  try {
+    const group = await tmdbService.getEpisodeGroup(groupId) as TmdbEpisodeGroupDetail | null
+    if (!group?.groups) return null
+    return { season_number: seasonNumber, episodes: episodesOfGroupSeason(group, seasonNumber) }
+  } catch (e) {
+    logger.error(`Failed to fetch episode group ${groupId}`, e)
     return null
   }
 }

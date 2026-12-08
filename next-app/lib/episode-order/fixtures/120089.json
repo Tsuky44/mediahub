@@ -1,0 +1,1212 @@
+{
+ "details": {
+  "id": 120089,
+  "name": "SPY x FAMILY",
+  "seasons": [
+   {
+    "season_number": 0,
+    "episode_count": 3,
+    "name": "Épisodes spéciaux",
+    "air_date": "2023-07-28",
+    "poster_path": "/zL8XCKIVdmXq5u8iJU5n1z28NTE.jpg"
+   },
+   {
+    "season_number": 1,
+    "episode_count": 25,
+    "name": "Saison 1",
+    "air_date": "2022-04-09",
+    "poster_path": "/w1iwAmOeTfvLomp7P0s8fiKZhqO.jpg"
+   },
+   {
+    "season_number": 2,
+    "episode_count": 12,
+    "name": "Saison 2",
+    "air_date": "2023-10-07",
+    "poster_path": "/apHdl5icdDu2T9uylPgT5XLSzN0.jpg"
+   },
+   {
+    "season_number": 3,
+    "episode_count": 13,
+    "name": "Saison 3",
+    "air_date": "2025-10-04",
+    "poster_path": "/k1lvoAKlHLrB0vlW3l6AZJMGlk4.jpg"
+   }
+  ]
+ },
+ "episodeGroups": {
+  "results": [
+   {
+    "id": "63384c066728a8007a216dc4",
+    "name": "Cours",
+    "type": 1,
+    "episode_count": 50,
+    "group_count": 4
+   },
+   {
+    "id": "6a10cb0cb8cfc3c3d0a72149",
+    "name": "间谍过家家第1季",
+    "type": 1,
+    "episode_count": 0,
+    "group_count": 1
+   },
+   {
+    "id": "689a2aec017d0bc9ecc6fac8",
+    "name": "Seasons (Absolute)",
+    "type": 2,
+    "episode_count": 50,
+    "group_count": 3
+   },
+   {
+    "id": "62afe8477f1d83050edf13db",
+    "name": "Blu-ray / DVD",
+    "type": 3,
+    "episode_count": 25,
+    "group_count": 6
+   },
+   {
+    "id": "6905057fc9e03067f746343e",
+    "name": "Story Arcs",
+    "type": 5,
+    "episode_count": 50,
+    "group_count": 19
+   }
+  ]
+ },
+ "groups": {
+  "63384c066728a8007a216dc4": {
+   "id": "63384c066728a8007a216dc4",
+   "name": "Cours",
+   "type": 1,
+   "groups": [
+    {
+     "id": "63384c3b0b5fd6007932fad7",
+     "name": "Cour 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      }
+     ]
+    },
+    {
+     "id": "63384c740b5fd6007c9960ef",
+     "name": "Cour 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 12
+      }
+     ]
+    },
+    {
+     "id": "659a7e047d550402030b26cc",
+     "name": "Cour 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 2,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 2,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 2,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 2,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 2,
+       "episode_number": 12,
+       "order": 11
+      }
+     ]
+    },
+    {
+     "id": "6909f592762a7b748682ae44",
+     "name": "Cour 4",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 3,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 3,
+       "episode_number": 13,
+       "order": 12
+      }
+     ]
+    }
+   ]
+  },
+  "6a10cb0cb8cfc3c3d0a72149": {
+   "id": "6a10cb0cb8cfc3c3d0a72149",
+   "name": "间谍过家家第1季",
+   "type": 1,
+   "groups": [
+    {
+     "id": "6a10d2ef91acb80f0e4b4462",
+     "name": "第1季",
+     "order": 1,
+     "episodes": []
+    }
+   ]
+  },
+  "689a2aec017d0bc9ecc6fac8": {
+   "id": "689a2aec017d0bc9ecc6fac8",
+   "name": "Seasons (Absolute)",
+   "type": 2,
+   "groups": [
+    {
+     "id": "689a2b108aaeac443c8dabb8",
+     "name": "Season 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 12
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 13
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 14
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 15
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 16
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 17
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 18
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 19
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 20
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 21
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 22
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 23
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 24
+      }
+     ]
+    },
+    {
+     "id": "6b08da42051eeb4dfcc666e5",
+     "name": "Season 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 2,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 2,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 2,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 2,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 2,
+       "episode_number": 12,
+       "order": 11
+      }
+     ]
+    },
+    {
+     "id": "6b08da4534a7afc2179e7c9c",
+     "name": "Season 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 3
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 4
+      },
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 5
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 6
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 7
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 8
+      },
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 9
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 10
+      },
+      {
+       "season_number": 3,
+       "episode_number": 12,
+       "order": 11
+      },
+      {
+       "season_number": 3,
+       "episode_number": 13,
+       "order": 12
+      }
+     ]
+    }
+   ]
+  },
+  "62afe8477f1d83050edf13db": {
+   "id": "62afe8477f1d83050edf13db",
+   "name": "Blu-ray / DVD",
+   "type": 3,
+   "groups": [
+    {
+     "id": "62afe8ae4bfa54009374ea19",
+     "name": "Volume 1",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "62afe8c115dea000512ce987",
+     "name": "Volume 2",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "62afe8c61cfe3a00625b18be",
+     "name": "Volume 3",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "639edfd2be6d8800bca7c8ec",
+     "name": "Volume 4",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "639edfd6223e2000a8b464b0",
+     "name": "Volume 5",
+     "order": 5,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "639edfd92f3b1700a0102446",
+     "name": "Volume 6",
+     "order": 6,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 4
+      }
+     ]
+    }
+   ]
+  },
+  "6905057fc9e03067f746343e": {
+   "id": "6905057fc9e03067f746343e",
+   "name": "Story Arcs",
+   "type": 5,
+   "groups": [
+    {
+     "id": "690505a9255a91d857e12355",
+     "name": "Introduction",
+     "order": 1,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 1,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 2,
+       "order": 1
+      }
+     ]
+    },
+    {
+     "id": "6905061a8f401706d4f924c4",
+     "name": "Admissions Interview",
+     "order": 2,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 3,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 4,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 5,
+       "order": 2
+      }
+     ]
+    },
+    {
+     "id": "6905066b4d1c81e40cdd7ab8",
+     "name": "Eden Beginnings",
+     "order": 3,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 6,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 7,
+       "order": 1
+      }
+     ]
+    },
+    {
+     "id": "6905068bc0e527063f597822",
+     "name": "Secret Police",
+     "order": 4,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 8,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 9,
+       "order": 1
+      }
+     ]
+    },
+    {
+     "id": "690506ab272237eafe4c7d5e",
+     "name": "Stella Star",
+     "order": 5,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 10,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 11,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 12,
+       "order": 2
+      }
+     ]
+    },
+    {
+     "id": "690506c9f91e2e972fe122d9",
+     "name": "Doggy Crisis",
+     "order": 6,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 13,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 14,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 15,
+       "order": 2
+      }
+     ]
+    },
+    {
+     "id": "690506e6fca58a49a247202c",
+     "name": "Midterm Exams",
+     "order": 7,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 16,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 17,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 18,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 19,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "69050712d56b6840da463445",
+     "name": "Campbelldon Tennis",
+     "order": 8,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 20,
+       "order": 0
+      },
+      {
+       "season_number": 1,
+       "episode_number": 21,
+       "order": 1
+      },
+      {
+       "season_number": 1,
+       "episode_number": 22,
+       "order": 2
+      },
+      {
+       "season_number": 1,
+       "episode_number": 23,
+       "order": 3
+      },
+      {
+       "season_number": 1,
+       "episode_number": 24,
+       "order": 4
+      }
+     ]
+    },
+    {
+     "id": "69050738bb0103f387080bb5",
+     "name": "Imperial Scholars Mixer",
+     "order": 9,
+     "episodes": [
+      {
+       "season_number": 1,
+       "episode_number": 25,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 1,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 2,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 3,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 4,
+       "order": 4
+      }
+     ]
+    },
+    {
+     "id": "69050824b403221bea2fdf2f",
+     "name": "Cruise Adventure",
+     "order": 10,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 5,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 6,
+       "order": 1
+      },
+      {
+       "season_number": 2,
+       "episode_number": 7,
+       "order": 2
+      },
+      {
+       "season_number": 2,
+       "episode_number": 8,
+       "order": 3
+      },
+      {
+       "season_number": 2,
+       "episode_number": 9,
+       "order": 4
+      },
+      {
+       "season_number": 2,
+       "episode_number": 10,
+       "order": 5
+      }
+     ]
+    },
+    {
+     "id": "690508cbab36f4db7d080bf6",
+     "name": "Loid's Past",
+     "order": 11,
+     "episodes": [
+      {
+       "season_number": 2,
+       "episode_number": 11,
+       "order": 0
+      },
+      {
+       "season_number": 2,
+       "episode_number": 12,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 1,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 2,
+       "order": 3
+      },
+      {
+       "season_number": 3,
+       "episode_number": 3,
+       "order": 4
+      }
+     ]
+    },
+    {
+     "id": "6905090807c9d49a6d472081",
+     "name": "Friendship Schemes",
+     "order": 12,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 4,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 5,
+       "order": 1
+      }
+     ]
+    },
+    {
+     "id": "6905098927f85547155979c5",
+     "name": "Red Circus",
+     "order": 13,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 6,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 7,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 8,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 9,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "69050997f377f3ef004720a2",
+     "name": "Mole Hunt",
+     "order": 14,
+     "episodes": [
+      {
+       "season_number": 3,
+       "episode_number": 10,
+       "order": 0
+      },
+      {
+       "season_number": 3,
+       "episode_number": 11,
+       "order": 1
+      },
+      {
+       "season_number": 3,
+       "episode_number": 12,
+       "order": 2
+      },
+      {
+       "season_number": 3,
+       "episode_number": 13,
+       "order": 3
+      }
+     ]
+    },
+    {
+     "id": "690509c40cde7c8cef471fea",
+     "name": "Term Finals",
+     "order": 15,
+     "episodes": []
+    },
+    {
+     "id": "690509d79a215cbd39f92540",
+     "name": "Love and War",
+     "order": 16,
+     "episodes": []
+    },
+    {
+     "id": "690509e7c0e527063f597837",
+     "name": "Term Break",
+     "order": 17,
+     "episodes": []
+    },
+    {
+     "id": "690509f6d56b6840da46345e",
+     "name": "Poacher Hunting",
+     "order": 18,
+     "episodes": []
+    },
+    {
+     "id": "69050a03dfda88e6122fdf1d",
+     "name": "Current",
+     "order": 19,
+     "episodes": []
+    }
+   ]
+  }
+ }
+}
