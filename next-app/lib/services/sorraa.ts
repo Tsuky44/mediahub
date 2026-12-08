@@ -129,6 +129,9 @@ export interface SorraaUnit {
   kind: 'movie' | 'season' | 'episode'
   seasonNumber?: number
   episodeNumber?: number
+  /** Episode d'une serie qui suit un groupe d'episodes TMDB : sa saison et son numero dans ce groupe (ADR 0070 de sorraa) */
+  groupSeasonNumber?: number
+  groupEpisodeNumber?: number
 }
 
 export interface SorraaMedia {
@@ -137,6 +140,8 @@ export interface SorraaMedia {
   title: string
   tmdbId: number
   units: SorraaUnit[]
+  /** Serie : le groupe d'episodes TMDB qu'elle suit, `""` pour l'ordre de diffusion */
+  episodeGroupId?: string
 }
 
 /** Pourquoi sorraa ne prendrait pas une release ; les champs en plus dependent de `reason`. */
@@ -332,6 +337,11 @@ export class SorraaService {
       if (existing) return existing
       throw e
     }
+  }
+
+  /** Le decoupage en saisons que suit une serie (ADR 0070 de sorraa) : un groupe d'episodes TMDB, `""` pour la diffusion. */
+  async setEpisodeOrder(mediaId: number, groupId: string): Promise<SorraaMedia> {
+    return this.call<SorraaMedia>('PUT', `/media/${mediaId}/episode-order`, { body: { groupId } })
   }
 
   /**

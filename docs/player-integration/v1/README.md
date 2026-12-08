@@ -39,16 +39,16 @@ Erreur : `{ "error": "message", "code": "unauthorized|forbidden|not_found|bad_re
 | `GET /ping` | clé valide | Vérifie la clé, rend version, fonctions, droits du compte et `requestAllSeasons` (réglage « Forcer la demande de toutes les saisons » : `false` laisse choisir les saisons) (`ping.json`) |
 | `GET /catalog?type=&query=&page=` | `read Media` | Tendances ou recherche TMDB, statut de chaque titre |
 | `GET /media/:tmdbId?type=movie\|tv` | `read Media` | Fiche d'un titre et état de ses saisons |
-| `GET /availability/:tmdbId?type=` | `read Media` | Disponibilité, saisons, raison d'attente, découpage en saisons `episodeOrder` (`availability.json`) |
+| `GET /availability/:tmdbId?type=` | `read Media` | Disponibilité, saisons, raison d'attente, découpage en saisons `episodeOrder` (`availability.json` en ordre de diffusion, `availability_episode_order.json` pour Blue Box) |
 | `GET /progress/:tmdbId?type=` | `read Media` | Ce qui est en route pour le titre (`progress.json`) : `transfers`, une entrée par release sur le parcours à quatre étapes (voir « Suivi d'une release »), et le résumé d'avant, `{ active, downloading, download: { progress, timeleft, speed, size, sizeLeft, releaseTitle } \| null, imports: [{ releaseName, progress, files, filesDone, size, sizeDone, sizeLeft, current, failed, message }] }` |
 | `POST /availability` | `read Media` | Même chose pour 100 titres maximum (`availability_batch_request.json`, réponse `availability_batch.json`) |
-| `POST /requests` | `create MediaRequest` | Crée une demande (`request_create.json` puis `request_create_response.json`) |
+| `POST /requests` | `create MediaRequest` | Crée une demande (`request_create.json`, `request_create_episode_group.json` avec `episodeGroupId`, puis `request_create_response.json`) |
 | `GET /requests?scope=mine\|all&type=&limit=&before=` | `mine` : `read` ou `create MediaRequest` ; `all` : `read MediaRequest` | Liste, plus récente d'abord, paginée par `nextBefore` (`requests_list.json`) |
 | `GET /requests/:id` | propriétaire, ou `read MediaRequest` | Détail avec disponibilité par saison (`request_detail.json`) |
 | `PATCH /requests/:id` | `update MediaRequest` | Approuver ou refuser (`request_moderate.json`) |
 | `DELETE /requests/:id` | `delete MediaRequest` | Supprime la demande dans MediaHub (Radarr et Sonarr ne sont pas touchés) |
 | `GET /requests/feed?after=<curseur>&limit=` | `read MediaRequest` | Nouvelles demandes de tous les comptes, du plus ancien au plus récent (`request_feed.json`). `cursor` est à repasser dans `after`. Sans `after`, la réponse ne contient que le curseur courant (`requests` vide). Sondage de secours si le webhook manque |
-| `GET /releases?tmdbId=&type=movie\|tv&season=&episode=` | `interactive_search` (sur `Media` ou `Downloads`) | Recherche interactive pour un film, une saison (`season` seule) ou un épisode (`season` et `episode`) : `{ manager, releases }` (`releases.json`, `releases_arr.json`) |
+| `GET /releases?tmdbId=&type=movie\|tv&season=&episode=` | `interactive_search` (sur `Media` ou `Downloads`) | Recherche interactive pour un film, une saison (`season` seule) ou un épisode (`season` et `episode`), numérotés dans le découpage de `episodeOrder` : `{ manager, releases }` (`releases.json`, `releases_arr.json`). Avec sorraa, une saison du découpage qui n'est qu'une partie d'une saison TMDB (Blue Box, saison 2) n'a pas de recherche d'un seul bloc : `409`, ses épisodes se cherchent un par un |
 | `POST /library/removals` | `delete_media` sur `Stats`, ou administrateur | Onyx va supprimer un titre de son disque : `{ tmdbId, mediaType: movie\|tv, season? }`. MediaHub le retire de sorraa ou de Radarr/Sonarr (gestionnaire choisi pour ce type), qui en efface les fichiers, puis supprime ses demandes ; Onyx efface ensuite ce qui reste (une saison : la saison quitte ses demandes). `{ manager: sorraa\|arr, managerRemoved, requestsRemoved }` ; `424` (`manager_failed`) si le gestionnaire a refusé, (`manager_timeout`) s'il n'a pas répondu à temps et retire peut-être encore le titre : Onyx ne supprime alors rien. Pas `502`, dont un proxy remplace le corps. Le droit se lit d'avance dans le ping (`can.deleteMedia`) |
 | `POST /library/removals/requests` | `delete_media` sur `Stats`, ou administrateur | Même corps et même réponse, quand « Arrêter le suivi » est décochée (fonction `removal-keep-tracking` du ping) : seules les demandes partent, le gestionnaire garde le titre. Onyx efface lui-même les fichiers, après avoir vérifié qu'il le peut. Une route à part : un MediaHub plus ancien répond `404` au lieu de retirer le titre quand même |
 | `POST /releases` | `interactive_search` | Envoie la release choisie au téléchargement (`release_grab.json`, `release_grab_arr.json`). `{ success: true }` |
@@ -71,7 +71,7 @@ sorraa choisi mais pas réglé dans MediaHub : `503` (Radarr/Sonarr ne prennent 
 
 `POST /requests` accepte `tmdbId`, `mediaType` (`movie`|`tv`), `title`,
 `posterPath`, `seasons` (nombre ou liste) et, pour une série, `episodeGroupId`
-(`request_create.json`, voir « Découpage en saisons »). Même logique que `POST /api/request`
+(`request_create_episode_group.json`, voir « Découpage en saisons »). Même logique que `POST /api/request`
 (Radarr/Sonarr, notifications, journal). Un film déjà demandé est remis à jour ;
 pour une série il y a une ligne par saison, une saison déjà demandée est
 ignorée. Réponse `201` si des lignes ont été créées, `200` sinon (les lignes

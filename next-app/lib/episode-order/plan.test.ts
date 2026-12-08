@@ -1,6 +1,7 @@
 /**
  * Tests de l'ordre envoye avec une demande et du format de l'API : npx tsx lib/episode-order/plan.test.ts
- * Contrat : docs/player-integration/v1/examples/availability.json et request_create.json.
+ * Contrat : docs/player-integration/v1/examples/availability_episode_order.json et
+ * request_create_episode_group.json (copies dans Onyx, contract/mediahub/).
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -41,18 +42,20 @@ function main() {
       assert.deepEqual(planOrder('arr', '', ''), {})
       assert.deepEqual(planOrder('arr', '', BLUE_BOX), { error: SONARR_GROUP_ERROR })
     }],
-    ['contrat : episodeOrder de Blue Box = availability.json', () => {
+    ['contrat : episodeOrder de Blue Box = availability_episode_order.json', () => {
       const f = JSON.parse(readFileSync(join(__dirname, 'fixtures', '207347.json'), 'utf8')) as {
         details: { seasons: [] }; episodeGroups: { results: [] }; groups: Record<string, TmdbEpisodeGroupDetail>
       }
       const order = chooseDefaultOrder(f.details.seasons, f.episodeGroups.results, new Map(Object.entries(f.groups)))
-      assert.deepEqual(toApiEpisodeOrder(order), example('availability.json').episodeOrder)
+      assert.deepEqual(toApiEpisodeOrder(order), example('availability_episode_order.json').episodeOrder)
     }],
-    ['contrat : ordre de diffusion = { groupId: "", name: null, seasons: [] }', () => {
+    ['contrat : ordre de diffusion = availability.json', () => {
       assert.deepEqual(toApiEpisodeOrder(AIRED_ORDER), { groupId: '', name: null, seasons: [] })
+      assert.deepEqual(example('availability.json').episodeOrder, toApiEpisodeOrder(AIRED_ORDER))
     }],
-    ['contrat : request_create.json porte le groupe de Blue Box', () => {
-      assert.equal(example('request_create.json').episodeGroupId, BLUE_BOX)
+    ['contrat : request_create_episode_group.json porte le groupe de Blue Box', () => {
+      assert.equal(example('request_create_episode_group.json').episodeGroupId, BLUE_BOX)
+      assert.equal(example('request_create.json').episodeGroupId, undefined)
     }],
   ]
   for (const [name, run] of tests) {

@@ -12,16 +12,54 @@ export interface ReleaseUnitTarget {
   episodeNumber?: number
 }
 
-/** Le film, la saison ou l'episode d'un titre de sorraa ; undefined s'il n'existe pas. */
+/**
+ * Saison et numero d'un episode dans le decoupage que suit la serie : ceux du groupe d'episodes
+ * quand sorraa les donne, ceux de la diffusion sinon (ADR 0070 de sorraa).
+ */
+function numbersInOrder(unit: SorraaUnit): [number | undefined, number | undefined] {
+  return unit.groupSeasonNumber !== undefined
+    ? [unit.groupSeasonNumber, unit.groupEpisodeNumber]
+    : [unit.seasonNumber, unit.episodeNumber]
+}
+
+/**
+ * La saison du decoupage qu'est une saison de diffusion de sorraa, ou undefined quand le decoupage
+ * en eclate les episodes sur plusieurs : la saison 1 de diffusion de Blue Box (37 episodes) n'est
+ * ni sa saison 1 (25) ni sa saison 2 (12).
+ */
+function orderSeasonOf(media: Pick<SorraaMedia, 'units'>, season: SorraaUnit): number | undefined {
+  const numbers = new Set(
+    media.units
+      .filter((u) => u.kind === 'episode' && u.seasonNumber === season.seasonNumber)
+      .map((u) => numbersInOrder(u)[0]),
+  )
+  if (numbers.size === 0) return season.seasonNumber
+  return numbers.size === 1 ? [...numbers][0] : undefined
+}
+
+/**
+ * Le film, la saison ou l'episode d'un titre de sorraa ; undefined s'il n'existe pas. Saison et
+ * episode sont numerotes comme MediaHub et Onyx les montrent : dans le decoupage que suit la serie.
+ */
 export function findUnit(media: Pick<SorraaMedia, 'units'>, target: ReleaseUnitTarget): SorraaUnit | undefined {
   if (target.mediaType === 'movie') return media.units.find((u) => u.kind === 'movie')
   if (target.seasonNumber === undefined) return undefined
   if (target.episodeNumber === undefined) {
-    return media.units.find((u) => u.kind === 'season' && u.seasonNumber === target.seasonNumber)
+    return media.units.find((u) => u.kind === 'season' && orderSeasonOf(media, u) === target.seasonNumber)
   }
-  return media.units.find(
-    (u) => u.kind === 'episode' && u.seasonNumber === target.seasonNumber && u.episodeNumber === target.episodeNumber,
-  )
+  return media.units.find((u) => {
+    const [season, episode] = numbersInOrder(u)
+    return u.kind === 'episode' && season === target.seasonNumber && episode === target.episodeNumber
+  })
+}
+
+/**
+ * Vrai pour une saison du decoupage qui a des episodes mais aucune unite de saison chez sorraa :
+ * une partie d'une saison de diffusion (Blue Box, saison 2). Aucune release d'une seule saison ne
+ * la contient chez sorraa : ses episodes se cherchent un par un.
+ */
+export function isPartOfAiredSeason(media: Pick<SorraaMedia, 'units'>, seasonNumber: number): boolean {
+  return media.units.some((u) => u.kind === 'episode' && numbersInOrder(u)[0] === seasonNumber)
 }
 
 const mb = (value: number | undefined) => (value === undefined ? '?' : String(Math.round(value)))
