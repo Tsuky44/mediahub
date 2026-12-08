@@ -1,7 +1,8 @@
 import { getProwlarrServiceForUser, getRadarrServiceForUser, getSonarrServiceForUser, getTmdbServiceForUser } from '@/lib/auth'
 import { getManagerKind, type ManagerKind } from '@/lib/download-managers'
-import { getSorraaService, SorraaError, toSorraaKind, type SorraaService } from '@/lib/services/sorraa'
-import { findUnit, releaseFromSorraa } from '@/lib/services/sorraa-releases'
+import { getSorraaService, SorraaError, toSorraaKind, type SorraaMedia, type SorraaService } from '@/lib/services/sorraa'
+import { resolveEpisodeOrder } from '@/lib/episode-order'
+import { findUnit, isPartOfAiredSeason, releaseFromSorraa } from '@/lib/services/sorraa-releases'
 
 /**
  * Recherche interactive : lister les releases qu'offrent les indexeurs pour un
@@ -90,9 +91,11 @@ function sorraaFailure(e: unknown, fallback: string): ReleaseFailure {
 async function searchSorraa(sorraa: SorraaService, target: ReleaseTarget): Promise<ReleaseSearchResult> {
   const kind = toSorraaKind(target.mediaType)
   try {
-    // Un titre jamais demande n'est pas encore chez sorraa : on l'y ajoute sans rien chercher.
-    const media = (await sorraa.findMedia(kind, target.tmdbId)) ?? (await sorraa.addMedia(kind, target.tmdbId))
+    const media = (await sorraa.findMedia(kind, target.tmdbId)) ?? (await addInShownOrder(sorraa, target))
     const unit = findUnit(media, target)
+    if (!unit && target.episodeNumber === undefined && target.seasonNumber !== undefined && isPartOfAiredSeason(media, target.seasonNumber)) {
+      return { error: 'Cette saison n’existe pas en un seul bloc chez sorraa : cherchez ses épisodes un par un.', status: 409 }
+    }
     if (!unit) {
       // apiError ne garde un message que s'il est lisiblement français (accent ou article).
       return { error: target.episodeNumber === undefined ? 'La saison est introuvable chez sorraa.' : 'L’épisode est introuvable chez sorraa.', status: 404 }
@@ -102,6 +105,19 @@ async function searchSorraa(sorraa: SorraaService, target: ReleaseTarget): Promi
   } catch (e) {
     return sorraaFailure(e, 'Le titre')
   }
+}
+
+/**
+ * Un titre jamais demande n'est pas encore chez sorraa : on l'y ajoute sans rien chercher. Une serie
+ * y suit le decoupage que MediaHub et Onyx montrent (ADR 0070 de sorraa), sinon la saison 2 de
+ * Blue Box n'y existerait pas.
+ */
+async function addInShownOrder(sorraa: SorraaService, target: ReleaseTarget): Promise<SorraaMedia> {
+  const groupId = target.mediaType === 'tv'
+    ? (await resolveEpisodeOrder(target.tmdbId, { availability: null })).order.groupId
+    : ''
+  const added = await sorraa.addMedia(toSorraaKind(target.mediaType), target.tmdbId)
+  return groupId ? sorraa.setEpisodeOrder(added.id, groupId) : added
 }
 
 async function grabSorraa(sorraa: SorraaService, releaseId: string): Promise<ReleaseGrabResult> {
