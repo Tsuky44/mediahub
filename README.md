@@ -24,8 +24,10 @@
 
 1. On se connecte avec son compte Emby, Jellyfin ou Plex.
 2. On cherche un film ou une série et on clique sur **Demander**.
-3. MediaHub transmet à Radarr ou Sonarr et suit le téléchargement.
+3. MediaHub transmet à Radarr ou Sonarr<sup>\*</sup> et suit le téléchargement.
 4. Le titre arrive dans la médiathèque, avec une notification.
+
+<sub>\* ou à [sorraa](docs/sorraa-integration.md), qui remplace les deux.</sub>
 
 | Demander | Ma médiathèque |
 |---|---|
