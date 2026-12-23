@@ -1,17 +1,16 @@
 services:
   app:
-    image: ghcr.io/tsuky44/mediahub-app:latest
+    image: ghcr.io/tsuky44/mediahub-app:main
     container_name: mediahub-app
     restart: unless-stopped
+    user: root
     ports:
-      - "3008:3008" # Modifiez le premier 3008 si vous voulez changer le port d'accès
+      - "${APP_PORT:-3008}:3008"
     environment:
       - DATABASE_URL=file:/data/db/prod.db
-      - NEXTAUTH_URL=http://localhost:3008 # L'URL publique de votre site
-      - NEXTAUTH_SECRET=change_me_secret_key_123 # IMPORTANT : Changez ceci pour sécuriser votre installation
-      # Onyx : facultatif, tout se regle dans Reglages > Medias > Onyx (ces variables ne servent qu'en secours)
-      - PLAYER_INTEGRATION_API_KEY=${PLAYER_INTEGRATION_API_KEY:-}
-      - PLAYER_INTEGRATION_USER_EMAIL=${PLAYER_INTEGRATION_USER_EMAIL:-}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3008}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?Renseignez NEXTAUTH_SECRET dans .env (openssl rand -base64 32)}
     volumes:
       - ./data/db:/data/db
-    user: root
+      # Facultatif : mise à jour depuis l'interface. Donne au conteneur le contrôle de Docker.
+      # - /var/run/docker.sock:/var/run/docker.sock

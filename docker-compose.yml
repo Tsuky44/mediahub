@@ -1,3 +1,4 @@
+# Build depuis les sources (développement). Installation : docker-compose.public.yml
 services:
   app:
     build:
@@ -6,13 +7,13 @@ services:
       target: runner
     container_name: mediahub-app
     ports:
-      - "3008:3008"
+      - "${APP_PORT:-3008}:3008"
     environment:
       - PORT=3008
       - DATABASE_URL=file:/data/db/dev.db
       - NODE_ENV=production
-      - NEXTAUTH_URL=http://localhost:3008
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?definir NEXTAUTH_SECRET dans .env}
+      - NEXTAUTH_URL=${NEXTAUTH_URL:-http://localhost:3008}
+      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?Renseignez NEXTAUTH_SECRET dans .env (openssl rand -base64 32)}
       # Onyx : facultatif, tout se regle dans Reglages > Medias > Onyx (ces variables ne servent qu'en secours)
       - PLAYER_INTEGRATION_API_KEY=${PLAYER_INTEGRATION_API_KEY:-}
       - PLAYER_INTEGRATION_USER_EMAIL=${PLAYER_INTEGRATION_USER_EMAIL:-}

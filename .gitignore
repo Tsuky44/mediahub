@@ -10,6 +10,8 @@ Thumbs.db
 logs_*.txt
 publish-log.txt
 *.backup
+_backup_root/
+_cleanup_backup/
 
 # Bases SQLite locales et données d'exécution (jamais versionnées)
 *.db
@@ -17,3 +19,9 @@ publish-log.txt
 *.db-wal
 next-app/data/
 next-app/.config/
+/data/
+
+# Secrets locaux
+.env
+.env.*
+!.env.example
