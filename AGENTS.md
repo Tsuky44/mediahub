@@ -5,7 +5,7 @@ téléchargements qBittorrent/Prowlarr, serveurs Emby/Jellyfin/Plex, Docker/Unra
 notifications (WhatsApp/Discord/Webhook/Web Push), statistiques de lecture.
 
 Le code applicatif vit dans `next-app/`. `_backup_root/` et `_cleanup_backup/` sont
-des sauvegardes : les ignorer.
+des sauvegardes locales, non versionnées : les ignorer.
 
 ## Carte du projet — utiliser le graphe avant de scanner
 
