@@ -3,13 +3,13 @@ import type { NextConfig } from "next";
 // NOTE: en mode standalone (Docker), cette config est figée au build.
 // Les origines runtime des prods sont injectées par scripts/patch-allowed-origins.js
 // (appelé dans entrypoint.sh) qui patche .next/required-server-files.json.
-const allowedOrigins = ['mediahub.tsuky.ovh', '127.0.0.1:3006', 'localhost:3006', '127.0.0.1:3008', 'localhost:3008'];
+const allowedOrigins = ['127.0.0.1:3006', 'localhost:3006', '127.0.0.1:3008', 'localhost:3008'];
 
 if (process.env.NEXTAUTH_URL) {
   try {
     const url = new URL(process.env.NEXTAUTH_URL);
-    allowedOrigins.push(url.host); // ex: tv.yonix.me ou localhost:3008
-    allowedOrigins.push(url.hostname); // ex: tv.yonix.me
+    allowedOrigins.push(url.host); // ex: mediahub.exemple.com ou localhost:3008
+    allowedOrigins.push(url.hostname); // ex: mediahub.exemple.com
   } catch (e) {
     // Ignorer si l'URL est invalide
   }

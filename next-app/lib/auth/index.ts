@@ -14,6 +14,10 @@ import { onyxProvider } from "./providers/onyx"
 
 import { logger } from '@/lib/logger'
 
+// Même règle que le middleware next-auth (getToken) : cookies « Secure » seulement si
+// NEXTAUTH_URL est en https. Sinon la connexion échoue en http (localhost, IP du réseau local).
+const secureCookies = process.env.NEXTAUTH_URL?.startsWith('https://') ?? false
+
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   adapter: DrizzleAdapterNextAuth4() as unknown as NextAuthOptions['adapter'],
@@ -30,31 +34,31 @@ export const authOptions: NextAuthOptions = {
   },
   cookies: {
     sessionToken: {
-      name: process.env.NODE_ENV === 'production' ? `__Secure-next-auth.session-token` : `next-auth.session-token`,
+      name: secureCookies ? `__Secure-next-auth.session-token` : `next-auth.session-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === 'production',
+        secure: secureCookies,
         maxAge: 30 * 24 * 60 * 60,
       },
     },
     callbackUrl: {
-      name: process.env.NODE_ENV === 'production' ? `__Secure-next-auth.callback-url` : `next-auth.callback-url`,
+      name: secureCookies ? `__Secure-next-auth.callback-url` : `next-auth.callback-url`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === 'production',
+        secure: secureCookies,
       },
     },
     csrfToken: {
-      name: process.env.NODE_ENV === 'production' ? `__Host-next-auth.csrf-token` : `next-auth.csrf-token`,
+      name: secureCookies ? `__Host-next-auth.csrf-token` : `next-auth.csrf-token`,
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === 'production',
+        secure: secureCookies,
       },
     },
   },

@@ -19,7 +19,7 @@ export default withAuth(
     let modified = false
 
     // Fix: misconfigured reverse proxies (Nginx Proxy Manager, etc.) often send
-    // x-forwarded-host: 127.0.0.1:3006 while origin is tv.yonix.me.
+    // x-forwarded-host: 127.0.0.1:3006 while origin is mediahub.exemple.com.
     // Next.js Server Actions abort if x-forwarded-host != origin on forwarded requests.
     // We rewrite x-forwarded-host to the public Host so the check passes.
     const xForwardedHost = requestHeaders.get('x-forwarded-host')

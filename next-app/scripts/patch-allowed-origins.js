@@ -20,8 +20,8 @@ function collectRuntimeOrigins() {
   if (process.env.NEXTAUTH_URL) {
     try {
       const url = new URL(process.env.NEXTAUTH_URL);
-      origins.push(url.host); // ex: tv.yonix.me ou localhost:3008
-      origins.push(url.hostname); // ex: tv.yonix.me
+      origins.push(url.host); // ex: mediahub.exemple.com ou localhost:3008
+      origins.push(url.hostname); // ex: mediahub.exemple.com
     } catch {
       console.warn('[patch-allowed-origins] NEXTAUTH_URL invalide, ignorée.');
     }

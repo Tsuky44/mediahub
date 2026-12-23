@@ -15,9 +15,9 @@ const log = (...args: unknown[]) => { if (isDev) console.log(...args); };
 const error = (...args: unknown[]) => { console.error(...args); };
 const warn = (...args: unknown[]) => { console.warn(...args); };
 
+// Même règle que lib/auth/index.ts
 function usesSecureSessionCookie(): boolean {
-  if (process.env.NEXTAUTH_URL?.startsWith('https://')) return true;
-  return process.env.NODE_ENV === 'production';
+  return process.env.NEXTAUTH_URL?.startsWith('https://') ?? false;
 }
 
 function parseCookieHeader(header?: string): Record<string, string> {
